@@ -114,176 +114,194 @@
   <div id="tools-grid" class="grid">Loading tools...</div>
 
    <!-- FIREBASE LOGIC (Compat SDK - Works everywhere without module path issues) -->
-  <script src="https://gstatic.com"></script>
-  <script src="https://gstatic.com"></script>
-  <script src="https://gstatic.com"></script>
-
+  <!-- FIREBASE LOADER (Constructs full CDN URLs safely) -->
   <script>
-    const firebaseConfig = {
-      apiKey: "AIzaSyA77epfSZqP8s6ze0qH0TLv9shnQk9Thw8",
-      authDomain: "https://firebaseapp.com",
-      projectId: "sloup-54160",
-      storageBucket: "sloup-54160.firebasestorage.app",
-      messagingSenderId: "872857195592",
-      appId: "1:872857195592:web:a4cae5f1ca09697441b47d"
-    };
+    const base = "https:" + "https://gstatic.com";
+    const scripts = [
+      base + "firebase-app-compat.js",
+      base + "firebase-auth-compat.js",
+      base + "firebase-firestore-compat.js"
+    ];
 
-    firebase.initializeApp(firebaseConfig);
-    const auth = firebase.auth();
-    const db = firebase.firestore();
-
-    let allTools = [];
-    let currentFilter = 'all';
-
-    // 1. Auth State Handling
-    auth.onAuthStateChanged((user) => {
-      document.getElementById('login-bar').classList.toggle('hidden', !!user);
-      document.getElementById('user-bar').classList.toggle('hidden', !user);
-      if (!user) document.getElementById('submit-box').classList.add('hidden');
-    });
-
-    document.getElementById('login-btn').onclick = async () => {
-      const email = document.getElementById('email').value.trim();
-      const pass = document.getElementById('password').value;
-      if (!email || !pass) return alert("Enter both email and password.");
-      try {
-        await auth.signInWithEmailAndPassword(email, pass);
-      } catch (e) {
-        alert("Login failed: " + e.message);
-      }
-    };
-
-    document.getElementById('logout-btn').onclick = () => auth.signOut();
-
-    // 2. Toggle "+ ADD YOUR TOOL" Form
-    const submitBox = document.getElementById('submit-box');
-    document.getElementById('toggle-form-btn').onclick = () => submitBox.classList.toggle('hidden');
-    document.getElementById('cancel-btn').onclick = () => submitBox.classList.add('hidden');
-
-    // 3. Submit New Tool
-    document.getElementById('submit-btn').onclick = async () => {
-      const name = document.getElementById('tool-name').value.trim();
-      const toolUrl = document.getElementById('tool-url').value.trim();
-      const imageUrl = document.getElementById('image-url').value.trim();
-      const description = document.getElementById('tool-desc').value.trim();
-      const status = document.getElementById('status');
-
-      const categories = Array.from(document.querySelectorAll('#category-checkboxes input:checked'))
-        .map(cb => cb.value);
-
-      if (!name || !imageUrl || !description) {
-        return alert("Please fill in Tool Name, Screenshot URL, and Description.");
-      }
-
-      status.textContent = "Publishing...";
-
-      try {
-        await db.collection("tools").add({
-          name: name,
-          toolUrl: toolUrl,
-          imageUrl: imageUrl,
-          description: description,
-          categories: categories.length ? categories : ['other'],
-          createdAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
-
-        // Reset form
-        document.getElementById('tool-name').value = "";
-        document.getElementById('tool-url').value = "";
-        document.getElementById('image-url').value = "";
-        document.getElementById('tool-desc').value = "";
-        document.querySelectorAll('#category-checkboxes input').forEach(cb => cb.checked = false);
-        status.textContent = "";
-        submitBox.classList.add('hidden');
-
-        await loadTools();
-      } catch (e) {
-        status.textContent = "Error: " + e.message;
-      }
-    };
-
-    // 4. Load Tools from Firestore
-    async function loadTools() {
-      const grid = document.getElementById('tools-grid');
-      try {
-        const snapshot = await db.collection("tools").orderBy("createdAt", "desc").get();
-        allTools = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-        renderTools();
-      } catch (e) {
-        grid.textContent = "Error loading tools: " + e.message;
-      }
-    }
-
-    // 5. Render Cards with Category Filtering
-    function renderTools() {
-      const grid = document.getElementById('tools-grid');
-      grid.innerHTML = "";
-
-      const filtered = currentFilter === 'all'
-        ? allTools
-        : allTools.filter(t => (t.categories || []).includes(currentFilter));
-
-      if (filtered.length === 0) {
-        grid.textContent = "No tools found in this category yet.";
-        return;
-      }
-
-      filtered.forEach(tool => {
-        const card = document.createElement('div');
-        card.className = 'card';
-        card.id = tool.id;
-
-        const img = document.createElement('img');
-        img.src = tool.imageUrl;
-        img.alt = tool.name;
-
-        const body = document.createElement('div');
-        body.className = 'card-body';
-
-        const title = document.createElement('h3');
-        title.className = 'card-title';
-        if (tool.toolUrl) {
-          const link = document.createElement('a');
-          link.href = tool.toolUrl;
-          link.target = "_blank";
-          link.rel = "noopener noreferrer";
-          link.textContent = tool.name;
-          title.appendChild(link);
-        } else {
-          title.textContent = tool.name;
-        }
-
-        const desc = document.createElement('p');
-        desc.className = 'card-desc';
-        desc.textContent = tool.description;
-
-        const tags = document.createElement('div');
-        tags.className = 'tags';
-        (tool.categories || []).forEach(cat => {
-          const span = document.createElement('span');
-          span.className = 'tag';
-          span.textContent = cat;
-          tags.appendChild(span);
-        });
-
-        body.append(title, desc, tags);
-        card.append(img, body);
-        grid.appendChild(card);
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
       });
     }
 
-    // 6. Filter Button Clicks
-    document.querySelectorAll('.filter-btn').forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        currentFilter = btn.dataset.filter;
-        renderTools();
-      };
-    });
+    (async function initSite() {
+      for (const url of scripts) {
+        await loadScript(url);
+      }
 
-    loadTools();
+      const firebaseConfig = {
+        apiKey: "AIzaSyA77epfSZqP8s6ze0qH0TLv9shnQk9Thw8",
+        authDomain: "sloup-54160" + ".firebaseapp.com",
+        projectId: "sloup-54160",
+        storageBucket: "sloup-54160" + ".firebasestorage.app",
+        messagingSenderId: "872857195592",
+        appId: "1:872857195592:web:a4cae5f1ca09697441b47d"
+      };
+
+      firebase.initializeApp(firebaseConfig);
+      const auth = firebase.auth();
+      const db = firebase.firestore();
+
+      let allTools = [];
+      let currentFilter = 'all';
+
+      // 1. Auth State Handling
+      auth.onAuthStateChanged((user) => {
+        document.getElementById('login-bar').classList.toggle('hidden', !!user);
+        document.getElementById('user-bar').classList.toggle('hidden', !user);
+        if (!user) document.getElementById('submit-box').classList.add('hidden');
+      });
+
+      document.getElementById('login-btn').onclick = async () => {
+        const email = document.getElementById('email').value.trim();
+        const pass = document.getElementById('password').value;
+        if (!email || !pass) return alert("Enter both email and password.");
+        try {
+          await auth.signInWithEmailAndPassword(email, pass);
+        } catch (e) {
+          alert("Login failed: " + e.message);
+        }
+      };
+
+      document.getElementById('logout-btn').onclick = () => auth.signOut();
+
+      // 2. Toggle "+ ADD YOUR TOOL" Form
+      const submitBox = document.getElementById('submit-box');
+      document.getElementById('toggle-form-btn').onclick = () => submitBox.classList.toggle('hidden');
+      document.getElementById('cancel-btn').onclick = () => submitBox.classList.add('hidden');
+
+      // 3. Submit New Tool
+      document.getElementById('submit-btn').onclick = async () => {
+        const name = document.getElementById('tool-name').value.trim();
+        const toolUrl = document.getElementById('tool-url').value.trim();
+        const imageUrl = document.getElementById('image-url').value.trim();
+        const description = document.getElementById('tool-desc').value.trim();
+        const status = document.getElementById('status');
+
+        const categories = Array.from(document.querySelectorAll('#category-checkboxes input:checked'))
+          .map(cb => cb.value);
+
+        if (!name || !imageUrl || !description) {
+          return alert("Please fill in Tool Name, Screenshot URL, and Description.");
+        }
+
+        status.textContent = "Publishing...";
+
+        try {
+          await db.collection("tools").add({
+            name: name,
+            toolUrl: toolUrl,
+            imageUrl: imageUrl,
+            description: description,
+            categories: categories.length ? categories : ['other'],
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+
+          document.getElementById('tool-name').value = "";
+          document.getElementById('tool-url').value = "";
+          document.getElementById('image-url').value = "";
+          document.getElementById('tool-desc').value = "";
+          document.querySelectorAll('#category-checkboxes input').forEach(cb => cb.checked = false);
+          status.textContent = "";
+          submitBox.classList.add('hidden');
+
+          await loadTools();
+        } catch (e) {
+          status.textContent = "Error: " + e.message;
+        }
+      };
+
+      // 4. Load Tools from Firestore
+      async function loadTools() {
+        const grid = document.getElementById('tools-grid');
+        try {
+          const snapshot = await db.collection("tools").orderBy("createdAt", "desc").get();
+          allTools = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+          renderTools();
+        } catch (e) {
+          grid.textContent = "Error loading tools: " + e.message;
+        }
+      }
+
+      // 5. Render Cards with Category Filtering
+      function renderTools() {
+        const grid = document.getElementById('tools-grid');
+        grid.innerHTML = "";
+
+        const filtered = currentFilter === 'all'
+          ? allTools
+          : allTools.filter(t => (t.categories || []).includes(currentFilter));
+
+        if (filtered.length === 0) {
+          grid.textContent = "No tools found in this category yet.";
+          return;
+        }
+
+        filtered.forEach(tool => {
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.id = tool.id;
+
+          const img = document.createElement('img');
+          img.src = tool.imageUrl;
+          img.alt = tool.name;
+
+          const body = document.createElement('div');
+          body.className = 'card-body';
+
+          const title = document.createElement('h3');
+          title.className = 'card-title';
+          if (tool.toolUrl) {
+            const link = document.createElement('a');
+            link.href = tool.toolUrl;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = tool.name;
+            title.appendChild(link);
+          } else {
+            title.textContent = tool.name;
+          }
+
+          const desc = document.createElement('p');
+          desc.className = 'card-desc';
+          desc.textContent = tool.description;
+
+          const tags = document.createElement('div');
+          tags.className = 'tags';
+          (tool.categories || []).forEach(cat => {
+            const span = document.createElement('span');
+            span.className = 'tag';
+            span.textContent = cat;
+            tags.appendChild(span);
+          });
+
+          body.append(title, desc, tags);
+          card.append(img, body);
+          grid.appendChild(card);
+        });
+      }
+
+      // 6. Filter Button Clicks
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentFilter = btn.dataset.filter;
+          renderTools();
+        };
+      });
+
+      loadTools();
+    })();
   </script>
 </body>
 </html>
-
