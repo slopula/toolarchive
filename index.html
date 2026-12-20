@@ -81,7 +81,7 @@
 
   <!-- SUBMISSION FORM (Opens when "+ ADD YOUR TOOL" is clicked) -->
   <div id="submit-box" class="submit-box hidden">
-    <h3 style="margin-top:0;">Submit a Software Tool</h3>
+    <h3 id="tool-form-title" style="margin-top:0;">Submit a Software Tool</h3>
     
     <label>Tool Name *</label>
     <input type="text" id="tool-name" placeholder="e.g., Blender, Aseprite, Vital">
@@ -153,6 +153,7 @@
 
       let allTools = [];
       let currentFilter = 'all';
+      let editingToolId = null;
       const defaultCategories = ['2d', '3d', 'sound', 'shader', 'font', 'vst', 'other'];
       let categories = [...defaultCategories];
       const categoryManager = document.getElementById('category-manager');
@@ -248,7 +249,9 @@
         if (!user) {
           document.getElementById('submit-box').classList.add('hidden');
           categoryManager.classList.add('hidden');
+          resetToolForm();
         }
+        renderTools();
       });
 
       document.getElementById('login-btn').onclick = async () => {
@@ -269,8 +272,36 @@
 
       // 2. Toggle "+ ADD YOUR TOOL" Form
       const submitBox = document.getElementById('submit-box');
-      document.getElementById('toggle-form-btn').onclick = () => submitBox.classList.toggle('hidden');
-      document.getElementById('cancel-btn').onclick = () => submitBox.classList.add('hidden');
+      function resetToolForm() {
+        editingToolId = null;
+        document.getElementById('tool-form-title').textContent = 'Submit a Software Tool';
+        document.getElementById('submit-btn').textContent = 'Publish Tool';
+        for (const id of ['tool-name', 'tool-url', 'image-url', 'tool-desc']) document.getElementById(id).value = '';
+        document.querySelectorAll('#category-checkboxes input').forEach(input => input.checked = false);
+        document.getElementById('status').textContent = '';
+      }
+      function editTool(tool) {
+        editingToolId = tool.id;
+        document.getElementById('tool-form-title').textContent = 'Edit Tool';
+        document.getElementById('submit-btn').textContent = 'Save Changes';
+        document.getElementById('tool-name').value = tool.name || '';
+        document.getElementById('tool-url').value = tool.toolUrl || '';
+        document.getElementById('image-url').value = tool.imageUrl || '';
+        document.getElementById('tool-desc').value = tool.description || '';
+        document.querySelectorAll('#category-checkboxes input').forEach(input => {
+          input.checked = Array.isArray(tool.categories) && tool.categories.includes(input.value);
+        });
+        document.getElementById('status').textContent = '';
+        submitBox.classList.remove('hidden');
+        submitBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      document.getElementById('toggle-form-btn').onclick = () => {
+        if (submitBox.classList.contains('hidden') || editingToolId) {
+          resetToolForm();
+          submitBox.classList.remove('hidden');
+        } else submitBox.classList.add('hidden');
+      };
+      document.getElementById('cancel-btn').onclick = () => { resetToolForm(); submitBox.classList.add('hidden'); };
 
       // 3. Submit New Tool
       document.getElementById('submit-btn').onclick = async () => {
@@ -300,25 +331,23 @@
           return;
         }
 
-        status.textContent = "Publishing...";
+        status.textContent = editingToolId ? "Saving..." : "Publishing...";
         submitButton.disabled = true;
 
         try {
-          await db.collection("tools").add({
+          const toolData = {
             name: name,
             toolUrl: toolUrl,
             imageUrl: imageUrl,
             description: description,
-            categories: categories.length ? categories : ['all'],
-            createdAt: firebase.firestore.FieldValue.serverTimestamp()
-          });
-
-          document.getElementById('tool-name').value = "";
-          document.getElementById('tool-url').value = "";
-          document.getElementById('image-url').value = "";
-          document.getElementById('tool-desc').value = "";
-          document.querySelectorAll('#category-checkboxes input').forEach(cb => cb.checked = false);
-          status.textContent = "";
+            categories: categories.length ? categories : ['all']
+          };
+          if (editingToolId) {
+            await db.collection('tools').doc(editingToolId).update(toolData);
+          } else {
+            await db.collection('tools').add({ ...toolData, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+          }
+          resetToolForm();
           submitBox.classList.add('hidden');
 
         } catch (e) {
@@ -402,6 +431,14 @@
           });
 
           body.append(title, desc, tags);
+          if (auth.currentUser) {
+            const editButton = document.createElement('button');
+            editButton.className = 'secondary';
+            editButton.textContent = 'Edit';
+            editButton.style.marginTop = '0.75rem';
+            editButton.onclick = () => editTool(tool);
+            body.append(editButton);
+          }
           card.append(img, body);
           grid.appendChild(card);
         });
