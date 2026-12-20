@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Firmware & Hardware Archive</title>
+  <style>
+    body { font-family: monospace; max-width: 800px; margin: 2rem auto; padding: 0 1rem; background: #111; color: #eee; }
+    .box { border: 1px solid #444; padding: 1rem; margin-bottom: 1.5rem; background: #1a1a1a; }
+    input, textarea, button { display: block; width: 100%; margin: 0.5rem 0; padding: 0.5rem; background: #222; color: #fff; border: 1px solid #555; box-sizing: border-box; }
+    button { cursor: pointer; background: #0066cc; border: none; font-weight: bold; }
+    button:hover { background: #0052a3; }
+    img { max-width: 100%; border: 1px solid #444; margin-top: 0.5rem; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+  <h1>Hardware / Firmware Entries</h1>
+
+  <!-- 1. LOGIN SECTION -->
+  <div id="login-box" class="box">
+    <h3>Contributor Login</h3>
+    <input type="email" id="email" placeholder="Contributor Email">
+    <input type="password" id="password" placeholder="Password">
+    <button id="login-btn">Log In to Submit</button>
+  </div>
+
+  <!-- 2. SUBMISSION FORM (Hidden until logged in) -->
+  <div id="submit-box" class="box hidden">
+    <h3>Add New Entry <button id="logout-btn" style="width:auto; display:inline; float:right; background:#444;">Log Out</button></h3>
+    <input type="text" id="hw-name" placeholder="Hardware / Board Name (e.g., ESP32-S3)">
+    <input type="text" id="fw-ver" placeholder="Firmware Version (e.g., v1.4.2)">
+    <input type="url" id="image-url" placeholder="Screenshot Image URL (https://...)">
+    <textarea id="notes" rows="5" placeholder="Template Notes:&#10;- Chipset:&#10;- Pinout:&#10;- Behavior:"></textarea>
+    <button id="submit-btn">Publish Entry</button>
+    <p id="status"></p>
+  </div>
+
+  <!-- 3. PUBLIC ENTRIES FEED -->
+  <div id="entries-list">Loading entries...</div>
+
+  <!-- FIREBASE LOGIC -->
+  <script type="module">
+    import { initializeApp } from "https://gstatic.com";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://gstatic.com";
+    import { getFirestore, collection, addDoc, getDocs, query, orderBy, serverTimestamp } from "https://gstatic.com";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA77epfSZqP8s6ze0qH0TLv9shnQk9Thw8",
+      authDomain: "sloup-54160.firebaseapp.com",
+      projectId: "sloup-54160",
+      storageBucket: "sloup-54160.firebasestorage.app",
+      messagingSenderId: "872857195592",
+      appId: "1:872857195592:web:a4cae5f1ca09697441b47d"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // Handle Login State
+    onAuthStateChanged(auth, (user) => {
+      document.getElementById('login-box').classList.toggle('hidden', !!user);
+      document.getElementById('submit-box').classList.toggle('hidden', !user);
+    });
+
+    document.getElementById('login-btn').onclick = async () => {
+      const email = document.getElementById('email').value;
+      const pass = document.getElementById('password').value;
+      try { await signInWithEmailAndPassword(auth, email, pass); } 
+      catch (e) { alert("Login failed: " + e.message); }
+    };
+
+    document.getElementById('logout-btn').onclick = () => signOut(auth);
+
+    // Handle Form Submission
+    document.getElementById('submit-btn').onclick = async () => {
+      const hwName = document.getElementById('hw-name').value;
+      const fwVer = document.getElementById('fw-ver').value;
+      const imageUrl = document.getElementById('image-url').value;
+      const notes = document.getElementById('notes').value;
+      const status = document.getElementById('status');
+
+      if (!hwName || !imageUrl) return alert("Please enter a hardware name and an image URL.");
+      status.textContent = "Saving entry...";
+
+      try {
+        await addDoc(collection(db, "entries"), {
+          hwName, fwVer, notes, imageUrl, createdAt: serverTimestamp()
+        });
+
+        document.getElementById('hw-name').value = "";
+        document.getElementById('fw-ver').value = "";
+        document.getElementById('image-url').value = "";
+        document.getElementById('notes').value = "";
+        
+        status.textContent = "Published!";
+        loadEntries();
+      } catch (e) {
+        status.textContent = "Error: " + e.message;
+      }
+    };
+
+    // Load and Display Entries
+    async function loadEntries() {
+      const list = document.getElementById('entries-list');
+      const q = query(collection(db, "entries"), orderBy("createdAt", "desc"));
+      const snapshot = await getDocs(q);
+      
+      list.innerHTML = "";
+      if (snapshot.empty) {
+        list.textContent = "No entries yet. Log in above to add the first one!";
+        return;
+      }
+
+      snapshot.forEach((doc) => {
+        const data = doc.data();
+        const box = document.createElement('div');
+        box.className = 'box';
+        box.id = doc.id;
+
+        const title = document.createElement('h2');
+        title.textContent = `${data.hwName} (${data.fwVer})`;
+
+        const pre = document.createElement('pre');
+        pre.style.whiteSpace = 'pre-wrap';
+        pre.textContent = data.notes;
+
+        const img = document.createElement('img');
+        img.src = data.imageUrl;
+        img.alt = `${data.hwName} screenshot`;
+
+        box.append(title, pre, img);
+        list.appendChild(box);
+      });
+    }
+
+    loadEntries();
+  </script>
+</body>
+</html>
