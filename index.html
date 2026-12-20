@@ -41,18 +41,10 @@
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.25rem; }
     .card { border: 1px solid var(--main-color); background: var(--surface-color); display: flex; flex-direction: column; overflow: hidden; }
     .card.clickable { cursor: pointer; }
+    .card.clickable:hover, .card.clickable:focus-within { box-shadow: 0 0 0 3px var(--main-color); }
     .card.clickable:focus-visible { outline: 2px solid var(--main-color); outline-offset: 3px; }
     .media-frame { display: block; position: relative; height: 180px; overflow: hidden; background: var(--background-color); }
     .media-frame img, .media-frame video { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .card.clickable:hover .media-frame::after, .card.clickable:focus-within .media-frame::after { content: ''; position: absolute; inset: 0; border: 5px solid var(--main-color); box-shadow: inset 0 0 0 17px var(--background-color); pointer-events: none; }
-    .frame-text { position: absolute; z-index: 1; overflow: hidden; white-space: nowrap; text-transform: uppercase; font-size: 10px; font-weight: bold; line-height: 16px; letter-spacing: 1px; pointer-events: none; opacity: 0; color: var(--main-color); }
-    .card.clickable:hover .frame-text, .card.clickable:focus-within .frame-text { opacity: 1; }
-    .frame-text.top, .frame-text.bottom { left: 22px; right: 22px; height: 16px; text-align: center; }
-    .frame-text.top { top: 4px; }
-    .frame-text.bottom { bottom: 4px; transform: rotate(180deg); }
-    .frame-text.left, .frame-text.right { top: 22px; bottom: 22px; width: 16px; writing-mode: vertical-rl; text-align: center; }
-    .frame-text.left { left: 4px; transform: rotate(180deg); }
-    .frame-text.right { right: 4px; }
     .card-body { padding: 0.9rem; display: flex; flex-direction: column; flex-grow: 1; }
     .card-title { margin: 0 0 0.4rem 0; font-size: 1.1rem; }
     .card-desc { font-size: 0.9rem; color: var(--main-color); margin: 0 0 0.8rem 0; white-space: pre-wrap; flex-grow: 1; }
@@ -448,14 +440,6 @@
               mediaFrame.append(media);
             }
           } catch { /* Leave an empty media frame for invalid legacy URLs. */ }
-          if (safeToolUrl) {
-            for (const side of ['top', 'right', 'bottom', 'left']) {
-              const text = document.createElement('span');
-              text.className = 'frame-text ' + side;
-              text.textContent = 'CHECK IT OUT '.repeat(24);
-              mediaFrame.append(text);
-            }
-          }
 
           const desc = document.createElement('p');
           desc.className = 'card-desc';
