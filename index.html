@@ -2,42 +2,116 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Tool Archive</title>
+  <title>Software Tools Archive</title>
   <style>
-    body { font-family: monospace; max-width: 800px; margin: 2rem auto; padding: 0 1rem; background: #111; color: #eee; }
-    .box { border: 1px solid #444; padding: 1rem; margin-bottom: 1.5rem; background: #1a1a1a; }
-    input, textarea, button { display: block; width: 100%; margin: 0.5rem 0; padding: 0.5rem; background: #222; color: #fff; border: 1px solid #555; box-sizing: border-box; }
-    button { cursor: pointer; background: #0066cc; border: none; font-weight: bold; }
+    body { font-family: monospace; max-width: 1100px; margin: 2rem auto; padding: 0 1rem; background: #111; color: #eee; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid #333; padding-bottom: 1rem; margin-bottom: 1.5rem; }
+    h1 { margin: 0; font-size: 1.5rem; }
+    
+    /* Login & Top Controls */
+    .auth-bar { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+    input, textarea, button { font-family: monospace; padding: 0.5rem; background: #1e1e1e; color: #fff; border: 1px solid #444; box-sizing: border-box; }
+    button { cursor: pointer; background: #0066cc; border: none; font-weight: bold; padding: 0.5rem 0.9rem; }
     button:hover { background: #0052a3; }
-    img { max-width: 100%; border: 1px solid #444; margin-top: 0.5rem; }
-    .hidden { display: none; }
+    button.secondary { background: #333; }
+    button.secondary:hover { background: #444; }
+    .hidden { display: none !important; }
+
+    /* Submission Modal / Box */
+    .submit-box { border: 1px solid #555; padding: 1.25rem; margin-bottom: 2rem; background: #181818; }
+    .submit-box input, .submit-box textarea { display: block; width: 100%; margin: 0.5rem 0 1rem 0; }
+    
+    /* Category Checkboxes / Pills */
+    .cat-group { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 1rem 0; }
+    .cat-pill input { display: none; }
+    .cat-pill span { display: inline-block; padding: 0.35rem 0.75rem; border: 1px solid #555; background: #222; cursor: pointer; user-select: none; text-transform: uppercase; font-size: 0.85rem; }
+    .cat-pill input:checked + span { background: #0066cc; border-color: #3399ff; color: #fff; font-weight: bold; }
+
+    /* Filter Bar */
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.5rem; }
+    .filter-btn { background: #1e1e1e; border: 1px solid #333; color: #aaa; font-size: 0.85rem; text-transform: uppercase; }
+    .filter-btn.active { background: #eee; color: #111; border-color: #eee; }
+
+    /* Dynamic Tool Grid */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.25rem; }
+    .card { border: 1px solid #333; background: #181818; display: flex; flex-direction: column; overflow: hidden; }
+    .card img { width: 100%; height: 180px; object-fit: cover; border-bottom: 1px solid #333; background: #000; }
+    .card-body { padding: 0.9rem; display: flex; flex-direction: column; flex-grow: 1; }
+    .card-title { margin: 0 0 0.4rem 0; font-size: 1.1rem; }
+    .card-title a { color: #66b2ff; text-decoration: none; }
+    .card-title a:hover { text-decoration: underline; }
+    .card-desc { font-size: 0.9rem; color: #ccc; margin: 0 0 0.8rem 0; white-space: pre-wrap; flex-grow: 1; }
+    .tags { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+    .tag { font-size: 0.75rem; background: #262626; border: 1px solid #444; padding: 0.15rem 0.45rem; text-transform: uppercase; color: #bbb; }
   </style>
 </head>
 <body>
 
-  <h1>Tool Archive</h1>
+  <header>
+    <h1>SOFTWARE TOOLS ARCHIVE</h1>
 
-  <!-- 1. LOGIN SECTION -->
-  <div id="login-box" class="box">
-    <h3>Contributor Login</h3>
-    <input type="email" id="email" placeholder="Contributor Email">
-    <input type="password" id="password" placeholder="Password">
-    <button id="login-btn">Log In to Submit</button>
+    <!-- Logged Out View -->
+    <div id="login-bar" class="auth-bar">
+      <input type="email" id="email" placeholder="Email">
+      <input type="password" id="password" placeholder="Password">
+      <button id="login-btn">Log In</button>
+    </div>
+
+    <!-- Logged In View -->
+    <div id="user-bar" class="auth-bar hidden">
+      <button id="toggle-form-btn">+ ADD YOUR TOOL</button>
+      <button id="logout-btn" class="secondary">Log Out</button>
+    </div>
+  </header>
+
+  <!-- SUBMISSION FORM (Opens when "+ ADD YOUR TOOL" is clicked) -->
+  <div id="submit-box" class="submit-box hidden">
+    <h3 style="margin-top:0;">Submit a Software Tool</h3>
+    
+    <label>Tool Name *</label>
+    <input type="text" id="tool-name" placeholder="e.g., Blender, Aseprite, Vital">
+
+    <label>Tool Link (optional)</label>
+    <input type="url" id="tool-url" placeholder="https://...">
+
+    <label>Screenshot Image URL *</label>
+    <input type="url" id="image-url" placeholder="https://... (direct link to .png, .jpg, .webp)">
+
+    <label>Categories (select all that apply)</label>
+    <div class="cat-group" id="category-checkboxes">
+      <label class="cat-pill"><input type="checkbox" value="2d"><span>2D</span></label>
+      <label class="cat-pill"><input type="checkbox" value="3d"><span>3D</span></label>
+      <label class="cat-pill"><input type="checkbox" value="sound"><span>Sound</span></label>
+      <label class="cat-pill"><input type="checkbox" value="shader"><span>Shader</span></label>
+      <label class="cat-pill"><input type="checkbox" value="font"><span>Font</span></label>
+      <label class="cat-pill"><input type="checkbox" value="vst"><span>VST</span></label>
+      <label class="cat-pill"><input type="checkbox" value="other"><span>Other</span></label>
+    </div>
+
+    <label>Description *</label>
+    <textarea id="tool-desc" rows="3" placeholder="Short summary of what this tool does..."></textarea>
+
+    <div style="display:flex; gap:0.5rem;">
+      <button id="submit-btn">Publish Tool</button>
+      <button id="cancel-btn" class="secondary">Cancel</button>
+    </div>
+    <p id="status" style="margin-bottom:0;"></p>
   </div>
 
-  <!-- 2. SUBMISSION FORM (Hidden until logged in) -->
-  <div id="submit-box" class="box hidden">
-    <h3>Add New Entry <button id="logout-btn" style="width:auto; display:inline; float:right; background:#444;">Log Out</button></h3>
-    <input type="text" id="hw-name" placeholder="Hardware / Board Name (e.g., ESP32-S3)">
-    <input type="text" id="fw-ver" placeholder="Firmware Version (e.g., v1.4.2)">
-    <input type="url" id="image-url" placeholder="Screenshot Image URL (https://...)">
-    <textarea id="notes" rows="5" placeholder="Template Notes:&#10;- Chipset:&#10;- Pinout:&#10;- Behavior:"></textarea>
-    <button id="submit-btn">Publish Entry</button>
-    <p id="status"></p>
+  <!-- CATEGORY FILTER BAR -->
+  <div class="filter-bar" id="filter-bar">
+    <button class="filter-btn active" data-filter="all">All</button>
+    <button class="filter-btn" data-filter="2d">2D</button>
+    <button class="filter-btn" data-filter="3d">3D</button>
+    <button class="filter-btn" data-filter="sound">Sound</button>
+    <button class="filter-btn" data-filter="shader">Shader</button>
+    <button class="filter-btn" data-filter="font">Font</button>
+    <button class="filter-btn" data-filter="vst">VST</button>
+    <button class="filter-btn" data-filter="other">Other</button>
   </div>
 
-  <!-- 3. PUBLIC ENTRIES FEED -->
-  <div id="entries-list">Loading entries...</div>
+  <!-- PUBLIC TOOLS GRID -->
+  <div id="tools-grid" class="grid">Loading tools...</div>
 
   <!-- FIREBASE LOGIC -->
   <script type="module">
@@ -47,7 +121,7 @@
 
     const firebaseConfig = {
       apiKey: "AIzaSyA77epfSZqP8s6ze0qH0TLv9shnQk9Thw8",
-      authDomain: "sloup-54160.firebaseapp.com",
+      authDomain: "https://firebaseapp.com",
       projectId: "sloup-54160",
       storageBucket: "sloup-54160.firebasestorage.app",
       messagingSenderId: "872857195592",
@@ -58,84 +132,143 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    // Handle Login State
+    let allTools = [];
+    let currentFilter = 'all';
+
+    // 1. Auth State Handling
     onAuthStateChanged(auth, (user) => {
-      document.getElementById('login-box').classList.toggle('hidden', !!user);
-      document.getElementById('submit-box').classList.toggle('hidden', !user);
+      document.getElementById('login-bar').classList.toggle('hidden', !!user);
+      document.getElementById('user-bar').classList.toggle('hidden', !user);
+      if (!user) document.getElementById('submit-box').classList.add('hidden');
     });
 
     document.getElementById('login-btn').onclick = async () => {
-      const email = document.getElementById('email').value;
+      const email = document.getElementById('email').value.trim();
       const pass = document.getElementById('password').value;
-      try { await signInWithEmailAndPassword(auth, email, pass); } 
-      catch (e) { alert("Login failed: " + e.message); }
+      if (!email || !pass) return alert("Enter both email and password.");
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+      } catch (e) {
+        alert("Login failed: " + e.message);
+      }
     };
 
     document.getElementById('logout-btn').onclick = () => signOut(auth);
 
-    // Handle Form Submission
+    // 2. Toggle "+ ADD YOUR TOOL" Form
+    const submitBox = document.getElementById('submit-box');
+    document.getElementById('toggle-form-btn').onclick = () => submitBox.classList.toggle('hidden');
+    document.getElementById('cancel-btn').onclick = () => submitBox.classList.add('hidden');
+
+    // 3. Submit New Tool
     document.getElementById('submit-btn').onclick = async () => {
-      const hwName = document.getElementById('hw-name').value;
-      const fwVer = document.getElementById('fw-ver').value;
-      const imageUrl = document.getElementById('image-url').value;
-      const notes = document.getElementById('notes').value;
+      const name = document.getElementById('tool-name').value.trim();
+      const toolUrl = document.getElementById('tool-url').value.trim();
+      const imageUrl = document.getElementById('image-url').value.trim();
+      const description = document.getElementById('tool-desc').value.trim();
       const status = document.getElementById('status');
 
-      if (!hwName || !imageUrl) return alert("Please enter a hardware name and an image URL.");
-      status.textContent = "Saving entry...";
+      const categories = Array.from(document.querySelectorAll('#category-checkboxes input:checked'))
+        .map(cb => cb.value);
+
+      if (!name || !imageUrl || !description) {
+        return alert("Please fill in Tool Name, Screenshot URL, and Description.");
+      }
+
+      status.textContent = "Publishing...";
 
       try {
-        await addDoc(collection(db, "entries"), {
-          hwName, fwVer, notes, imageUrl, createdAt: serverTimestamp()
+        await addDoc(collection(db, "tools"), {
+          name,
+          toolUrl,
+          imageUrl,
+          description,
+          categories: categories.length ? categories : ['other'],
+          createdAt: serverTimestamp()
         });
 
-        document.getElementById('hw-name').value = "";
-        document.getElementById('fw-ver').value = "";
+        // Reset form
+        document.getElementById('tool-name').value = "";
+        document.getElementById('tool-url').value = "";
         document.getElementById('image-url').value = "";
-        document.getElementById('notes').value = "";
-        
-        status.textContent = "Published!";
-        loadEntries();
+        document.getElementById('tool-desc').value = "";
+        document.querySelectorAll('#category-checkboxes input').forEach(cb => cb.checked = false);
+        status.textContent = "";
+        submitBox.classList.add('hidden');
+
+        await loadTools();
       } catch (e) {
         status.textContent = "Error: " + e.message;
       }
     };
 
-    // Load and Display Entries
-    async function loadEntries() {
-      const list = document.getElementById('entries-list');
-      const q = query(collection(db, "entries"), orderBy("createdAt", "desc"));
-      const snapshot = await getDocs(q);
-      
-      list.innerHTML = "";
-      if (snapshot.empty) {
-        list.textContent = "No entries yet. Log in above to add the first one!";
-        return;
-      }
-
-      snapshot.forEach((doc) => {
-        const data = doc.data();
-        const box = document.createElement('div');
-        box.className = 'box';
-        box.id = doc.id;
-
-        const title = document.createElement('h2');
-        title.textContent = `${data.hwName} (${data.fwVer})`;
-
-        const pre = document.createElement('pre');
-        pre.style.whiteSpace = 'pre-wrap';
-        pre.textContent = data.notes;
-
-        const img = document.createElement('img');
-        img.src = data.imageUrl;
-        img.alt = `${data.hwName} screenshot`;
-
-        box.append(title, pre, img);
-        list.appendChild(box);
-      });
-    }
-
-    loadEntries();
-  </script>
-</body>
-</html>
+    // 4. Load Tools from Firestore
+    async function loadTools() {
+      const grid = document.getElementById('tools-grid');
+      try {
+        const q = query(collection(db, "tools"), orderBy("createdAt", "desc"));
+        const snapshot = await getDocs(q);
+        allTools = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        renderTools();
+      } catch (e) {
+        grid.textContent = "Error loading tools: " + e.message;
+}
+}
+// 5. Render Cards with Category Filtering
+function renderTools() {
+const grid = document.getElementById('tools-grid');
+grid.innerHTML = "";
+const filtered = currentFilter === 'all'
+? allTools
+: allTools.filter(t => (t.categories || []).includes(currentFilter));
+if (filtered.length === 0) {
+grid.textContent = "No tools found in this category yet.";
+return;
+}
+filtered.forEach(tool => {
+const card = document.createElement('div');
+card.className = 'card';
+card.id = tool.id;
+const img = document.createElement('img');
+img.src = tool.imageUrl;
+img.alt = tool.name;
+const body = document.createElement('div');
+body.className = 'card-body';
+const title = document.createElement('h3');
+title.className = 'card-title';
+if (tool.toolUrl) {
+const link = document.createElement('a');
+link.href = tool.toolUrl;
+link.target = "_blank";
+link.rel = "noopener noreferrer";
+link.textContent = tool.name;
+title.appendChild(link);
+} else {
+title.textContent = tool.name;
+}
+const desc = document.createElement('p');
+desc.className = 'card-desc';
+desc.textContent = tool.description;
+const tags = document.createElement('div');
+tags.className = 'tags';
+(tool.categories || []).forEach(cat => {
+const span = document.createElement('span');
+span.className = 'tag';
+span.textContent = cat;
+tags.appendChild(span);
+});
+body.append(title, desc, tags);
+card.append(img, body);
+grid.appendChild(card);
+});
+}
+// 6. Filter Button Clicks
+document.querySelectorAll('.filter-btn').forEach(btn => {
+btn.onclick = () => {
+document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+btn.classList.add('active');
+currentFilter = btn.dataset.filter;
+renderTools();
+};
+});
+loadTools();
