@@ -116,7 +116,7 @@
    <!-- FIREBASE LOGIC (Compat SDK - Works everywhere without module path issues) -->
   <!-- FIREBASE LOADER (Constructs full CDN URLs safely) -->
   <script>
-    const base = "https:" + "https://gstatic.com";
+    const base = "https://www.gstatic.com/firebasejs/10.14.1/";
     const scripts = [
       base + "firebase-app-compat.js",
       base + "firebase-auth-compat.js",
@@ -172,7 +172,10 @@
         }
       };
 
-      document.getElementById('logout-btn').onclick = () => auth.signOut();
+      document.getElementById('logout-btn').onclick = async () => {
+        try { await auth.signOut(); }
+        catch (e) { alert("Log out failed: " + e.message); }
+      };
 
       // 2. Toggle "+ ADD YOUR TOOL" Form
       const submitBox = document.getElementById('submit-box');
@@ -181,6 +184,7 @@
 
       // 3. Submit New Tool
       document.getElementById('submit-btn').onclick = async () => {
+        const submitButton = document.getElementById('submit-btn');
         const name = document.getElementById('tool-name').value.trim();
         const toolUrl = document.getElementById('tool-url').value.trim();
         const imageUrl = document.getElementById('image-url').value.trim();
@@ -193,8 +197,21 @@
         if (!name || !imageUrl || !description) {
           return alert("Please fill in Tool Name, Screenshot URL, and Description.");
         }
+        if (!auth.currentUser) {
+          status.textContent = "Please log in before publishing.";
+          return;
+        }
+
+        try {
+          if (toolUrl && !['http:', 'https:'].includes(new URL(toolUrl).protocol)) throw new Error();
+          if (!['http:', 'https:'].includes(new URL(imageUrl).protocol)) throw new Error();
+        } catch {
+          status.textContent = "Links must be valid http or https URLs.";
+          return;
+        }
 
         status.textContent = "Publishing...";
+        submitButton.disabled = true;
 
         try {
           await db.collection("tools").add({
@@ -214,22 +231,23 @@
           status.textContent = "";
           submitBox.classList.add('hidden');
 
-          await loadTools();
         } catch (e) {
           status.textContent = "Error: " + e.message;
+        } finally {
+          submitButton.disabled = false;
         }
       };
 
-      // 4. Load Tools from Firestore
-      async function loadTools() {
+      // 4. Keep the public list in sync with Firestore.
+      function loadTools() {
         const grid = document.getElementById('tools-grid');
-        try {
-          const snapshot = await db.collection("tools").orderBy("createdAt", "desc").get();
-          allTools = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        db.collection("tools").onSnapshot(snapshot => {
+          allTools = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+            .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
           renderTools();
-        } catch (e) {
+        }, e => {
           grid.textContent = "Error loading tools: " + e.message;
-        }
+        });
       }
 
       // 5. Render Cards with Category Filtering
@@ -252,17 +270,26 @@
           card.id = tool.id;
 
           const img = document.createElement('img');
-          img.src = tool.imageUrl;
-          img.alt = tool.name;
+          img.alt = tool.name || 'Tool screenshot';
+          try {
+            const image = new URL(tool.imageUrl);
+            if (['http:', 'https:'].includes(image.protocol)) img.src = image.href;
+          } catch { img.hidden = true; }
+          img.onerror = () => { img.hidden = true; };
 
           const body = document.createElement('div');
           body.className = 'card-body';
 
           const title = document.createElement('h3');
           title.className = 'card-title';
-          if (tool.toolUrl) {
+          let safeToolUrl = '';
+          try {
+            const url = new URL(tool.toolUrl);
+            if (['http:', 'https:'].includes(url.protocol)) safeToolUrl = url.href;
+          } catch { /* Show the title without a link. */ }
+          if (safeToolUrl) {
             const link = document.createElement('a');
-            link.href = tool.toolUrl;
+            link.href = safeToolUrl;
             link.target = "_blank";
             link.rel = "noopener noreferrer";
             link.textContent = tool.name;
@@ -301,7 +328,9 @@
       });
 
       loadTools();
-    })();
+    })().catch(e => {
+      document.getElementById('tools-grid').textContent = "Could not connect to Firebase: " + e.message;
+    });
   </script>
 </body>
 </html>
