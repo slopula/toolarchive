@@ -40,11 +40,20 @@
     /* Dynamic Tool Grid */
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.25rem; }
     .card { border: 1px solid var(--main-color); background: var(--surface-color); display: flex; flex-direction: column; overflow: hidden; }
-    .card img { width: 100%; height: 180px; object-fit: cover; border-bottom: 1px solid var(--main-color); background: var(--background-color); }
+    .media-frame { display: block; position: relative; height: 180px; overflow: hidden; background: var(--background-color); border-bottom: 1px solid var(--main-color); }
+    .media-frame img, .media-frame video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    a.media-frame { color: var(--main-color); text-decoration: none; padding: 22px; box-sizing: border-box; box-shadow: inset 0 0 0 5px var(--main-color); }
+    a.media-frame img, a.media-frame video { box-shadow: 0 0 0 2px var(--main-color); }
+    .frame-text { position: absolute; overflow: hidden; white-space: nowrap; text-transform: uppercase; font-size: 10px; font-weight: bold; line-height: 16px; letter-spacing: 1px; pointer-events: none; }
+    .frame-text.top, .frame-text.bottom { left: 22px; right: 22px; height: 16px; text-align: center; }
+    .frame-text.top { top: 4px; }
+    .frame-text.bottom { bottom: 4px; transform: rotate(180deg); }
+    .frame-text.left, .frame-text.right { top: 22px; bottom: 22px; width: 16px; writing-mode: vertical-rl; text-align: center; }
+    .frame-text.left { left: 4px; transform: rotate(180deg); }
+    .frame-text.right { right: 4px; }
+    a.media-frame:hover, a.media-frame:focus-visible { box-shadow: inset 0 0 0 5px var(--main-color), 0 0 0 2px var(--main-color); }
     .card-body { padding: 0.9rem; display: flex; flex-direction: column; flex-grow: 1; }
     .card-title { margin: 0 0 0.4rem 0; font-size: 1.1rem; }
-    .card-title a { color: var(--main-color); text-decoration: none; }
-    .card-title a:hover { text-decoration: underline; }
     .card-desc { font-size: 0.9rem; color: var(--main-color); margin: 0 0 0.8rem 0; white-space: pre-wrap; flex-grow: 1; }
     .tags { display: flex; flex-wrap: wrap; gap: 0.3rem; }
     .tag { font-size: 0.75rem; background: var(--surface-color); border: 1px solid var(--main-color); padding: 0.15rem 0.45rem; text-transform: uppercase; color: var(--main-color); }
@@ -89,8 +98,8 @@
     <label>Tool Link (optional)</label>
     <input type="url" id="tool-url" placeholder="https://...">
 
-    <label>Screenshot Image URL *</label>
-    <input type="url" id="image-url" placeholder="https://... (direct link to .png, .jpg, .webp)">
+    <label>Screenshot or Video File URL *</label>
+    <input type="url" id="image-url" placeholder="https://... (image or .mp4, .webm, .ogg video file)">
 
     <label>Categories (select all that apply)</label>
     <div class="cat-group" id="category-checkboxes"></div>
@@ -316,7 +325,7 @@
           .map(cb => cb.value);
 
         if (!name || !imageUrl || !description) {
-          return alert("Please fill in Tool Name, Screenshot URL, and Description.");
+          return alert("Please fill in Tool Name, Screenshot or Video File URL, and Description.");
         }
         if (!auth.currentUser) {
           status.textContent = "Please log in before publishing.";
@@ -388,33 +397,54 @@
           card.className = 'card';
           card.id = tool.id;
 
-          const img = document.createElement('img');
-          img.alt = tool.name || 'Tool screenshot';
-          try {
-            const image = new URL(tool.imageUrl);
-            if (['http:', 'https:'].includes(image.protocol)) img.src = image.href;
-          } catch { img.hidden = true; }
-          img.onerror = () => { img.hidden = true; };
-
           const body = document.createElement('div');
           body.className = 'card-body';
 
           const title = document.createElement('h3');
           title.className = 'card-title';
+          title.textContent = tool.name || 'Untitled tool';
           let safeToolUrl = '';
           try {
             const url = new URL(tool.toolUrl);
             if (['http:', 'https:'].includes(url.protocol)) safeToolUrl = url.href;
           } catch { /* Show the title without a link. */ }
+          const mediaFrame = document.createElement(safeToolUrl ? 'a' : 'div');
+          mediaFrame.className = 'media-frame';
           if (safeToolUrl) {
-            const link = document.createElement('a');
-            link.href = safeToolUrl;
-            link.target = "_blank";
-            link.rel = "noopener noreferrer";
-            link.textContent = tool.name;
-            title.appendChild(link);
-          } else {
-            title.textContent = tool.name;
+            mediaFrame.href = safeToolUrl;
+            mediaFrame.target = '_blank';
+            mediaFrame.rel = 'noopener noreferrer';
+            mediaFrame.setAttribute('aria-label', 'Check out ' + (tool.name || 'this tool'));
+          }
+          try {
+            const mediaUrl = new URL(tool.imageUrl);
+            if (['http:', 'https:'].includes(mediaUrl.protocol)) {
+              const isVideo = /\.(mp4|webm|ogg|ogv)$/i.test(mediaUrl.pathname);
+              const media = document.createElement(isVideo ? 'video' : 'img');
+              media.src = mediaUrl.href;
+              if (isVideo) {
+                media.muted = true;
+                media.loop = true;
+                media.playsInline = true;
+                media.preload = 'metadata';
+                mediaFrame.addEventListener('mouseenter', () => { media.play().catch(() => {}); });
+                mediaFrame.addEventListener('mouseleave', () => { media.pause(); media.currentTime = 0; });
+                mediaFrame.addEventListener('focusin', () => { media.play().catch(() => {}); });
+                mediaFrame.addEventListener('focusout', () => { media.pause(); media.currentTime = 0; });
+              } else {
+                media.alt = tool.name || 'Tool screenshot';
+                media.onerror = () => { media.hidden = true; };
+              }
+              mediaFrame.append(media);
+            }
+          } catch { /* Leave an empty media frame for invalid legacy URLs. */ }
+          if (safeToolUrl) {
+            for (const side of ['top', 'right', 'bottom', 'left']) {
+              const text = document.createElement('span');
+              text.className = 'frame-text ' + side;
+              text.textContent = 'CHECK IT OUT '.repeat(24);
+              mediaFrame.append(text);
+            }
           }
 
           const desc = document.createElement('p');
@@ -439,7 +469,7 @@
             editButton.onclick = () => editTool(tool);
             body.append(editButton);
           }
-          card.append(img, body);
+          card.append(mediaFrame, body);
           grid.appendChild(card);
         });
       }
