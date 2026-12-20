@@ -4,48 +4,52 @@
   <meta charset="UTF-8">
   <title>Software Tools Archive</title>
   <style>
-    body { font-family: monospace; max-width: 1100px; margin: 2rem auto; padding: 0 1rem; background: #000; color: #B59E5F; }
-    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid #333; padding-bottom: 1rem; margin-bottom: 1.5rem; }
+    :root { --main-color: #BDA35D; --background-color: #000000; --surface-color: color-mix(in srgb, var(--background-color) 88%, var(--main-color)); --hover-color: color-mix(in srgb, var(--background-color) 75%, var(--main-color)); }
+    html { background: var(--background-color); }
+    body { font-family: monospace; max-width: 1100px; margin: 2rem auto; padding: 0 1rem; background: var(--background-color); color: var(--main-color); }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid var(--main-color); padding-bottom: 1rem; margin-bottom: 1.5rem; }
     h1 { margin: 0; font-size: 1.5rem; }
     
     /* Login & Top Controls */
     .auth-bar { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
-    input, textarea, button { font-family: monospace; padding: 0.5rem; background: #1e1e1e; color: #B59E5F; border: 1px solid #B59E5F; box-sizing: border-box; }
-    input::placeholder, textarea::placeholder { color: #B59E5F; opacity: .7; }
-    button { cursor: pointer; background: #1e1e1e; font-weight: bold; padding: 0.5rem 0.9rem; }
-    button:hover { background: #333; }
-    button.secondary { background: #333; }
-    button.secondary:hover { background: #444; }
+    input, textarea, button { font-family: monospace; padding: 0.5rem; background: var(--surface-color); color: var(--main-color); border: 1px solid var(--main-color); box-sizing: border-box; }
+    input::placeholder, textarea::placeholder { color: var(--main-color); opacity: .7; }
+    button { cursor: pointer; background: var(--surface-color); font-weight: bold; padding: 0.5rem 0.9rem; }
+    button:hover { background: var(--hover-color); }
+    button.secondary { background: var(--hover-color); }
+    button.secondary:hover { background: var(--hover-color); }
     .hidden { display: none !important; }
 
     /* Submission Modal / Box */
-    .submit-box { border: 1px solid #555; padding: 1.25rem; margin-bottom: 2rem; background: #181818; }
+    .submit-box { border: 1px solid var(--main-color); padding: 1.25rem; margin-bottom: 2rem; background: var(--surface-color); }
     .submit-box input, .submit-box textarea { display: block; width: 100%; margin: 0.5rem 0 1rem 0; }
     
     /* Category Checkboxes / Pills */
     .cat-group { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 1rem 0; }
     .cat-pill input { display: none; }
-    .cat-pill span { display: inline-block; padding: 0.35rem 0.75rem; border: 1px solid #555; background: #222; cursor: pointer; user-select: none; text-transform: uppercase; font-size: 0.85rem; }
-    .cat-pill input:checked + span { background: #BDA35D; border-color: #BDA35D; color: #000; font-weight: bold; }
+    .cat-pill span { display: inline-block; padding: 0.35rem 0.75rem; border: 1px solid var(--main-color); background: var(--surface-color); cursor: pointer; user-select: none; text-transform: uppercase; font-size: 0.85rem; }
+    .cat-pill input:checked + span { background: var(--main-color); border-color: var(--main-color); color: var(--background-color); font-weight: bold; }
 
     /* Filter Bar */
     .filter-bar { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.5rem; }
-    .filter-btn { background: #1e1e1e; border: 1px solid #B59E5F; color: #B59E5F; font-size: 0.85rem; text-transform: uppercase; }
-    .filter-btn.active { background: #BDA35D; color: #000; border-color: #B59E5F; }
+    .filter-btn { background: var(--surface-color); border: 1px solid var(--main-color); color: var(--main-color); font-size: 0.85rem; text-transform: uppercase; }
+    .filter-btn.active { background: var(--main-color); color: var(--background-color); border-color: var(--main-color); }
 
     /* Dynamic Tool Grid */
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.25rem; }
-    .card { border: 1px solid #333; background: #181818; display: flex; flex-direction: column; overflow: hidden; }
-    .card img { width: 100%; height: 180px; object-fit: cover; border-bottom: 1px solid #333; background: #000; }
+    .card { border: 1px solid var(--main-color); background: var(--surface-color); display: flex; flex-direction: column; overflow: hidden; }
+    .card img { width: 100%; height: 180px; object-fit: cover; border-bottom: 1px solid var(--main-color); background: var(--background-color); }
     .card-body { padding: 0.9rem; display: flex; flex-direction: column; flex-grow: 1; }
     .card-title { margin: 0 0 0.4rem 0; font-size: 1.1rem; }
-    .card-title a { color: #B59E5F; text-decoration: none; }
+    .card-title a { color: var(--main-color); text-decoration: none; }
     .card-title a:hover { text-decoration: underline; }
-    .card-desc { font-size: 0.9rem; color: #B59E5F; margin: 0 0 0.8rem 0; white-space: pre-wrap; flex-grow: 1; }
+    .card-desc { font-size: 0.9rem; color: var(--main-color); margin: 0 0 0.8rem 0; white-space: pre-wrap; flex-grow: 1; }
     .tags { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-    .tag { font-size: 0.75rem; background: #262626; border: 1px solid #B59E5F; padding: 0.15rem 0.45rem; text-transform: uppercase; color: #B59E5F; }
+    .tag { font-size: 0.75rem; background: var(--surface-color); border: 1px solid var(--main-color); padding: 0.15rem 0.45rem; text-transform: uppercase; color: var(--main-color); }
     .category-row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin: .75rem 0; }
     .category-row button { padding: .25rem .5rem; }
+    #theme-panel input[type="color"] { width: 3.5rem; height: 2.5rem; padding: .15rem; vertical-align: middle; }
+    #theme-panel label { display: inline-flex; gap: .5rem; align-items: center; margin-right: 1rem; }
   </style>
 </head>
 <body>
@@ -63,9 +67,26 @@
     <!-- Logged In View -->
     <div id="user-bar" class="auth-bar hidden">
       <button id="toggle-form-btn">+ ADD YOUR TOOL</button>
+      <button id="toggle-categories-btn" class="secondary">Manage Categories</button>
+      <button id="toggle-theme-btn" class="secondary">Site Colors</button>
       <button id="logout-btn" class="secondary">Log Out</button>
     </div>
   </header>
+
+  <div id="theme-panel" class="submit-box hidden">
+    <h3>Site Colors</h3>
+    <label>Main color <input id="main-color" type="color" value="#bda35d"></label>
+    <label>Background <input id="background-color" type="color" value="#000000"></label>
+    <button id="save-theme-btn">Save Colors</button>
+    <p id="theme-status" role="status"></p>
+  </div>
+
+  <div id="category-manager" class="submit-box hidden">
+    <h3>Manage Categories</h3>
+    <div class="category-row"><input id="new-category" maxlength="40" placeholder="New category name"><button id="add-category-btn">Add Category</button></div>
+    <div id="managed-categories"></div>
+    <p id="category-status" role="status"></p>
+  </div>
 
   <!-- SUBMISSION FORM (Opens when "+ ADD YOUR TOOL" is clicked) -->
   <div id="submit-box" class="submit-box hidden">
@@ -81,15 +102,7 @@
     <input type="url" id="image-url" placeholder="https://... (direct link to .png, .jpg, .webp)">
 
     <label>Categories (select all that apply)</label>
-    <div class="cat-group" id="category-checkboxes">
-      <label class="cat-pill"><input type="checkbox" value="2d"><span>2D</span></label>
-      <label class="cat-pill"><input type="checkbox" value="3d"><span>3D</span></label>
-      <label class="cat-pill"><input type="checkbox" value="sound"><span>Sound</span></label>
-      <label class="cat-pill"><input type="checkbox" value="shader"><span>Shader</span></label>
-      <label class="cat-pill"><input type="checkbox" value="font"><span>Font</span></label>
-      <label class="cat-pill"><input type="checkbox" value="vst"><span>VST</span></label>
-      <label class="cat-pill"><input type="checkbox" value="other"><span>Other</span></label>
-    </div>
+    <div class="cat-group" id="category-checkboxes"></div>
 
     <label>Description *</label>
     <textarea id="tool-desc" rows="3" placeholder="Short summary of what this tool does..."></textarea>
@@ -104,13 +117,6 @@
   <!-- CATEGORY FILTER BAR -->
   <div class="filter-bar" id="filter-bar">
     <button class="filter-btn active" data-filter="all">All</button>
-    <button class="filter-btn" data-filter="2d">2D</button>
-    <button class="filter-btn" data-filter="3d">3D</button>
-    <button class="filter-btn" data-filter="sound">Sound</button>
-    <button class="filter-btn" data-filter="shader">Shader</button>
-    <button class="filter-btn" data-filter="font">Font</button>
-    <button class="filter-btn" data-filter="vst">VST</button>
-    <button class="filter-btn" data-filter="other">Other</button>
   </div>
 
   <!-- PUBLIC TOOLS GRID -->
@@ -153,15 +159,135 @@
       firebase.initializeApp(firebaseConfig);
       const auth = firebase.auth();
       const db = firebase.firestore();
+      const themeRef = db.collection('settings').doc('theme');
+      const mainColorInput = document.getElementById('main-color');
+      const backgroundColorInput = document.getElementById('background-color');
+      const themeStatus = document.getElementById('theme-status');
+      const validColor = value => /^#[0-9a-f]{6}$/i.test(value);
+      function applyTheme(main, background) {
+        document.documentElement.style.setProperty('--main-color', main);
+        document.documentElement.style.setProperty('--background-color', background);
+        mainColorInput.value = main;
+        backgroundColorInput.value = background;
+      }
+      themeRef.onSnapshot(snapshot => {
+        const theme = snapshot.exists ? snapshot.data() : {};
+        applyTheme(validColor(theme.main) ? theme.main : '#bda35d',
+          validColor(theme.background) ? theme.background : '#000000');
+      }, e => { themeStatus.textContent = 'Could not load site colors: ' + e.message; });
+      document.getElementById('toggle-theme-btn').onclick = () =>
+        document.getElementById('theme-panel').classList.toggle('hidden');
+      document.getElementById('save-theme-btn').onclick = async () => {
+        if (!auth.currentUser) return;
+        const button = document.getElementById('save-theme-btn');
+        button.disabled = true;
+        themeStatus.textContent = 'Saving...';
+        try {
+          await themeRef.set({ main: mainColorInput.value, background: backgroundColorInput.value });
+          themeStatus.textContent = 'Colors saved.';
+        } catch (e) { themeStatus.textContent = 'Could not save colors: ' + e.message; }
+        finally { button.disabled = false; }
+      };
 
       let allTools = [];
       let currentFilter = 'all';
+      const defaultCategories = ['2d', '3d', 'sound', 'shader', 'font', 'vst', 'other'];
+      let categories = [...defaultCategories];
+      const categoryManager = document.getElementById('category-manager');
+      const categoryStatus = document.getElementById('category-status');
+
+      function categoryId(name) { return encodeURIComponent(name.toLowerCase()); }
+
+      function renderCategories() {
+        const checks = document.getElementById('category-checkboxes');
+        const selected = new Set([...checks.querySelectorAll('input:checked')].map(input => input.value));
+        checks.replaceChildren();
+        const filters = document.getElementById('filter-bar');
+        filters.replaceChildren();
+        const managed = document.getElementById('managed-categories');
+        managed.replaceChildren();
+        for (const name of ['all', ...categories]) {
+          const filter = document.createElement('button');
+          filter.className = 'filter-btn' + (currentFilter === name ? ' active' : '');
+          filter.dataset.filter = name;
+          filter.textContent = name;
+          filter.onclick = () => {
+            currentFilter = name;
+            renderCategories();
+            renderTools();
+          };
+          filters.append(filter);
+          if (name === 'all') continue;
+          const label = document.createElement('label');
+          label.className = 'cat-pill';
+          const input = document.createElement('input');
+          input.type = 'checkbox'; input.value = name; input.checked = selected.has(name);
+          const span = document.createElement('span'); span.textContent = name;
+          label.append(input, span); checks.append(label);
+          const row = document.createElement('div'); row.className = 'category-row';
+          const title = document.createElement('span'); title.textContent = name;
+          const remove = document.createElement('button');
+          remove.className = 'secondary'; remove.textContent = 'Remove';
+          remove.onclick = () => removeCategory(name);
+          row.append(title, remove); managed.append(row);
+        }
+      }
+
+      db.collection('categories').onSnapshot(snapshot => {
+        const entries = new Map(defaultCategories.map(name => [name, true]));
+        snapshot.forEach(doc => {
+          const data = doc.data();
+          if (data.name && data.name !== 'all') entries.set(data.name, !data.deleted);
+        });
+        categories = [...entries].filter(([, active]) => active).map(([name]) => name).sort();
+        if (currentFilter !== 'all' && !categories.includes(currentFilter)) currentFilter = 'all';
+        renderCategories(); renderTools();
+      }, e => { categoryStatus.textContent = 'Could not load categories: ' + e.message; });
+
+      async function removeCategory(name) {
+        if (!auth.currentUser || name === 'all') return;
+        if (!confirm('Remove "' + name + '"? Tools with no other category will appear under All.')) return;
+        categoryStatus.textContent = 'Removing category...';
+        try {
+          const snapshot = await db.collection('tools').get();
+          const affected = snapshot.docs.filter(doc => Array.isArray(doc.data().categories) && doc.data().categories.includes(name));
+          for (let i = 0; i < affected.length; i += 450) {
+            const batch = db.batch();
+            affected.slice(i, i + 450).forEach(doc => {
+              const remaining = doc.data().categories.filter(cat => cat !== name && cat !== 'all');
+              batch.update(doc.ref, { categories: remaining.length ? remaining : ['all'] });
+            });
+            await batch.commit();
+          }
+          await db.collection('categories').doc(categoryId(name)).set({ name, deleted: true });
+          categoryStatus.textContent = 'Category removed.';
+        } catch (e) { categoryStatus.textContent = 'Could not remove category: ' + e.message; }
+      }
+
+      document.getElementById('add-category-btn').onclick = async () => {
+        const input = document.getElementById('new-category');
+        const name = input.value.trim().toLowerCase();
+        if (!auth.currentUser) return;
+        if (!name || name === 'all' || !/^[a-z0-9][a-z0-9 -]{0,39}$/.test(name)) {
+          categoryStatus.textContent = 'Use 1–40 letters, numbers, spaces or hyphens; All is reserved.'; return;
+        }
+        if (categories.includes(name)) { categoryStatus.textContent = 'Category already exists.'; return; }
+        try {
+          await db.collection('categories').doc(categoryId(name)).set({ name, deleted: false });
+          input.value = ''; categoryStatus.textContent = 'Category added.';
+        } catch (e) { categoryStatus.textContent = 'Could not add category: ' + e.message; }
+      };
+      document.getElementById('toggle-categories-btn').onclick = () => categoryManager.classList.toggle('hidden');
 
       // 1. Auth State Handling
       auth.onAuthStateChanged((user) => {
         document.getElementById('login-bar').classList.toggle('hidden', !!user);
         document.getElementById('user-bar').classList.toggle('hidden', !user);
-        if (!user) document.getElementById('submit-box').classList.add('hidden');
+        if (!user) {
+          document.getElementById('submit-box').classList.add('hidden');
+          categoryManager.classList.add('hidden');
+          document.getElementById('theme-panel').classList.add('hidden');
+        }
       });
 
       document.getElementById('login-btn').onclick = async () => {
@@ -222,7 +348,7 @@
             toolUrl: toolUrl,
             imageUrl: imageUrl,
             description: description,
-            categories: categories.length ? categories : ['other'],
+            categories: categories.length ? categories : ['all'],
             createdAt: firebase.firestore.FieldValue.serverTimestamp()
           });
 
@@ -321,15 +447,7 @@
       }
 
       // 6. Filter Button Clicks
-      document.querySelectorAll('.filter-btn').forEach(btn => {
-        btn.onclick = () => {
-          document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          currentFilter = btn.dataset.filter;
-          renderTools();
-        };
-      });
-
+      renderCategories();
       loadTools();
     })().catch(e => {
       document.getElementById('tools-grid').textContent = "Could not connect to Firebase: " + e.message;
