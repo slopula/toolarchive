@@ -113,31 +113,30 @@
   <!-- PUBLIC TOOLS GRID -->
   <div id="tools-grid" class="grid">Loading tools...</div>
 
-  <!-- FIREBASE LOGIC -->
-  <!-- FIREBASE LOGIC -->
-  <script type="module">
-    import { initializeApp } from "https://gstatic.com";
-    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://gstatic.com";
-    import { getFirestore, collection, addDoc, getDocs, query, orderBy, serverTimestamp } from "https://gstatic.com";
+   <!-- FIREBASE LOGIC (Compat SDK - Works everywhere without module path issues) -->
+  <script src="https://gstatic.com"></script>
+  <script src="https://gstatic.com"></script>
+  <script src="https://gstatic.com"></script>
 
-const firebaseConfig = {
-  apiKey: "AIzaSyA77epfSZqP8s6ze0qH0TLv9shnQk9Thw8",
-  authDomain: "sloup-54160.firebaseapp.com",
-  projectId: "sloup-54160",
-  storageBucket: "sloup-54160.firebasestorage.app",
-  messagingSenderId: "872857195592",
-  appId: "1:872857195592:web:a4cae5f1ca09697441b47d"
-};
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyA77epfSZqP8s6ze0qH0TLv9shnQk9Thw8",
+      authDomain: "https://firebaseapp.com",
+      projectId: "sloup-54160",
+      storageBucket: "sloup-54160.firebasestorage.app",
+      messagingSenderId: "872857195592",
+      appId: "1:872857195592:web:a4cae5f1ca09697441b47d"
+    };
 
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
 
     let allTools = [];
     let currentFilter = 'all';
 
     // 1. Auth State Handling
-    onAuthStateChanged(auth, (user) => {
+    auth.onAuthStateChanged((user) => {
       document.getElementById('login-bar').classList.toggle('hidden', !!user);
       document.getElementById('user-bar').classList.toggle('hidden', !user);
       if (!user) document.getElementById('submit-box').classList.add('hidden');
@@ -148,13 +147,13 @@ const firebaseConfig = {
       const pass = document.getElementById('password').value;
       if (!email || !pass) return alert("Enter both email and password.");
       try {
-        await signInWithEmailAndPassword(auth, email, pass);
+        await auth.signInWithEmailAndPassword(email, pass);
       } catch (e) {
         alert("Login failed: " + e.message);
       }
     };
 
-    document.getElementById('logout-btn').onclick = () => signOut(auth);
+    document.getElementById('logout-btn').onclick = () => auth.signOut();
 
     // 2. Toggle "+ ADD YOUR TOOL" Form
     const submitBox = document.getElementById('submit-box');
@@ -179,13 +178,13 @@ const firebaseConfig = {
       status.textContent = "Publishing...";
 
       try {
-        await addDoc(collection(db, "tools"), {
-          name,
-          toolUrl,
-          imageUrl,
-          description,
+        await db.collection("tools").add({
+          name: name,
+          toolUrl: toolUrl,
+          imageUrl: imageUrl,
+          description: description,
           categories: categories.length ? categories : ['other'],
-          createdAt: serverTimestamp()
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
         });
 
         // Reset form
@@ -207,8 +206,7 @@ const firebaseConfig = {
     async function loadTools() {
       const grid = document.getElementById('tools-grid');
       try {
-        const q = query(collection(db, "tools"), orderBy("createdAt", "desc"));
-        const snapshot = await getDocs(q);
+        const snapshot = await db.collection("tools").orderBy("createdAt", "desc").get();
         allTools = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         renderTools();
       } catch (e) {
@@ -288,3 +286,4 @@ const firebaseConfig = {
   </script>
 </body>
 </html>
+
