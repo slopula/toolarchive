@@ -120,14 +120,14 @@
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://gstatic.com";
     import { getFirestore, collection, addDoc, getDocs, query, orderBy, serverTimestamp } from "https://gstatic.com";
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyA77epfSZqP8s6ze0qH0TLv9shnQk9Thw8",
-      authDomain: "https://firebaseapp.com",
-      projectId: "sloup-54160",
-      storageBucket: "sloup-54160.firebasestorage.app",
-      messagingSenderId: "872857195592",
-      appId: "1:872857195592:web:a4cae5f1ca09697441b47d"
-    };
+const firebaseConfig = {
+  apiKey: "AIzaSyA77epfSZqP8s6ze0qH0TLv9shnQk9Thw8",
+  authDomain: "sloup-54160.firebaseapp.com",
+  projectId: "sloup-54160",
+  storageBucket: "sloup-54160.firebasestorage.app",
+  messagingSenderId: "872857195592",
+  appId: "1:872857195592:web:a4cae5f1ca09697441b47d"
+};
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
