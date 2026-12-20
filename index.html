@@ -114,6 +114,7 @@
   <div id="tools-grid" class="grid">Loading tools...</div>
 
   <!-- FIREBASE LOGIC -->
+  <!-- FIREBASE LOGIC -->
   <script type="module">
     import { initializeApp } from "https://gstatic.com";
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://gstatic.com";
@@ -212,63 +213,78 @@
         renderTools();
       } catch (e) {
         grid.textContent = "Error loading tools: " + e.message;
-}
-}
-// 5. Render Cards with Category Filtering
-function renderTools() {
-const grid = document.getElementById('tools-grid');
-grid.innerHTML = "";
-const filtered = currentFilter === 'all'
-? allTools
-: allTools.filter(t => (t.categories || []).includes(currentFilter));
-if (filtered.length === 0) {
-grid.textContent = "No tools found in this category yet.";
-return;
-}
-filtered.forEach(tool => {
-const card = document.createElement('div');
-card.className = 'card';
-card.id = tool.id;
-const img = document.createElement('img');
-img.src = tool.imageUrl;
-img.alt = tool.name;
-const body = document.createElement('div');
-body.className = 'card-body';
-const title = document.createElement('h3');
-title.className = 'card-title';
-if (tool.toolUrl) {
-const link = document.createElement('a');
-link.href = tool.toolUrl;
-link.target = "_blank";
-link.rel = "noopener noreferrer";
-link.textContent = tool.name;
-title.appendChild(link);
-} else {
-title.textContent = tool.name;
-}
-const desc = document.createElement('p');
-desc.className = 'card-desc';
-desc.textContent = tool.description;
-const tags = document.createElement('div');
-tags.className = 'tags';
-(tool.categories || []).forEach(cat => {
-const span = document.createElement('span');
-span.className = 'tag';
-span.textContent = cat;
-tags.appendChild(span);
-});
-body.append(title, desc, tags);
-card.append(img, body);
-grid.appendChild(card);
-});
-}
-// 6. Filter Button Clicks
-document.querySelectorAll('.filter-btn').forEach(btn => {
-btn.onclick = () => {
-document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-btn.classList.add('active');
-currentFilter = btn.dataset.filter;
-renderTools();
-};
-});
-loadTools();
+      }
+    }
+
+    // 5. Render Cards with Category Filtering
+    function renderTools() {
+      const grid = document.getElementById('tools-grid');
+      grid.innerHTML = "";
+
+      const filtered = currentFilter === 'all'
+        ? allTools
+        : allTools.filter(t => (t.categories || []).includes(currentFilter));
+
+      if (filtered.length === 0) {
+        grid.textContent = "No tools found in this category yet.";
+        return;
+      }
+
+      filtered.forEach(tool => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.id = tool.id;
+
+        const img = document.createElement('img');
+        img.src = tool.imageUrl;
+        img.alt = tool.name;
+
+        const body = document.createElement('div');
+        body.className = 'card-body';
+
+        const title = document.createElement('h3');
+        title.className = 'card-title';
+        if (tool.toolUrl) {
+          const link = document.createElement('a');
+          link.href = tool.toolUrl;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = tool.name;
+          title.appendChild(link);
+        } else {
+          title.textContent = tool.name;
+        }
+
+        const desc = document.createElement('p');
+        desc.className = 'card-desc';
+        desc.textContent = tool.description;
+
+        const tags = document.createElement('div');
+        tags.className = 'tags';
+        (tool.categories || []).forEach(cat => {
+          const span = document.createElement('span');
+          span.className = 'tag';
+          span.textContent = cat;
+          tags.appendChild(span);
+        });
+
+        body.append(title, desc, tags);
+        card.append(img, body);
+        grid.appendChild(card);
+      });
+    }
+
+    // 6. Filter Button Clicks
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        renderTools();
+      };
+    });
+
+    loadTools();
+  </script>
+</body>
+</html>
