@@ -12,7 +12,7 @@
     
     /* Login & Top Controls */
     .auth-bar { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
-    input, textarea, button { font-family: monospace; padding: 0.5rem; background: var(--surface-color); color: var(--main-color); border: 1px solid var(--button-border); box-sizing: border-box; }
+    input, textarea, select, button { font-family: monospace; padding: 0.5rem; background: var(--surface-color); color: var(--main-color); border: 1px solid var(--button-border); box-sizing: border-box; }
     input::placeholder, textarea::placeholder { color: var(--main-color); opacity: .7; }
     button { cursor: pointer; background: var(--surface-color); font-weight: bold; padding: 0.35rem 0.65rem; font-size: .82rem; transition: background-color .15s, border-color .15s, color .15s; }
     button:hover { background: var(--hover-color); border-color: var(--main-color); }
@@ -23,7 +23,7 @@
 
     /* Submission Modal / Box */
     .submit-box { border: 1px solid var(--main-color); padding: 1.25rem; margin-bottom: 2rem; background: var(--surface-color); }
-    .submit-box input, .submit-box textarea { display: block; width: 100%; margin: 0.5rem 0 1rem 0; }
+    .submit-box input, .submit-box textarea, .submit-box select { display: block; width: 100%; margin: 0.5rem 0 1rem 0; }
     
     /* Category Checkboxes / Pills */
     .cat-group { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 1rem 0; }
@@ -40,14 +40,21 @@
     /* Dynamic Tool Grid */
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.25rem; }
     .card { border: 1px solid var(--main-color); background: var(--surface-color); display: flex; flex-direction: column; overflow: hidden; }
-    .card.clickable { cursor: pointer; }
-    .card.clickable:hover, .card.clickable:focus-within { box-shadow: 0 0 0 3px var(--main-color); }
-    .card.clickable:focus-visible { outline: 2px solid var(--main-color); outline-offset: 3px; }
+    .card { cursor: pointer; }
+    .card:hover, .card:focus-within { box-shadow: 0 0 0 3px var(--main-color); }
+    .card:focus-visible { outline: 2px solid var(--main-color); outline-offset: 3px; }
+    .card.expanded { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(240px, 40%) 1fr; }
+    .card.expanded .media-frame { height: 100%; min-height: 260px; }
+    @media (max-width: 650px) { .card.expanded { display: flex; } .card.expanded .media-frame { height: 220px; min-height: 0; } }
     .media-frame { display: block; position: relative; height: 180px; overflow: hidden; background: var(--background-color); }
     .media-frame img, .media-frame video { width: 100%; height: 100%; object-fit: cover; display: block; }
     .card-body { padding: 0.9rem; display: flex; flex-direction: column; flex-grow: 1; }
     .card-title { margin: 0 0 0.4rem 0; font-size: 1.1rem; }
-    .card-desc { font-size: 0.9rem; color: var(--main-color); margin: 0 0 0.8rem 0; white-space: pre-wrap; flex-grow: 1; }
+    .card-desc { font-size: 0.9rem; color: var(--main-color); margin: 0 0 0.8rem 0; white-space: pre-wrap; flex-grow: 1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+    .card.expanded .card-desc { display: block; overflow: visible; }
+    .tool-meta { margin: 0 0 .8rem; }
+    .tool-link { color: var(--main-color); margin-top: .8rem; display: inline-block; word-break: break-all; }
+    .card:not(.expanded) .tool-meta, .card:not(.expanded) .tool-link { display: none; }
     .tags { display: flex; flex-wrap: wrap; gap: 0.3rem; }
     .tag { font-size: 0.75rem; background: var(--surface-color); border: 1px solid var(--main-color); padding: 0.15rem 0.45rem; text-transform: uppercase; color: var(--main-color); }
     .category-row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin: .75rem 0; }
@@ -88,6 +95,16 @@
     <label>Tool Name *</label>
     <input type="text" id="tool-name" placeholder="e.g., Blender, Aseprite, Vital">
 
+    <label>Version</label>
+    <input type="text" id="tool-version" placeholder="e.g., 4.3">
+
+    <label>Open source?</label>
+    <select id="tool-open-source">
+      <option value="unknown">Not specified</option>
+      <option value="yes">Yes</option>
+      <option value="no">No</option>
+    </select>
+
     <label>Tool Link (optional)</label>
     <input type="url" id="tool-url" placeholder="https://...">
 
@@ -98,7 +115,7 @@
     <div class="cat-group" id="category-checkboxes"></div>
 
     <label>Description *</label>
-    <textarea id="tool-desc" rows="3" placeholder="Short summary of what this tool does..."></textarea>
+    <textarea id="tool-desc" rows="8" placeholder="Describe what this tool does..."></textarea>
 
     <div style="display:flex; gap:0.5rem;">
       <button id="submit-btn">Publish Tool</button>
@@ -155,6 +172,7 @@
 
       let allTools = [];
       let currentFilter = 'all';
+      let expandedToolId = null;
       let editingToolId = null;
       const defaultCategories = ['2d', '3d', 'sound', 'shader', 'font', 'vst', 'other'];
       let categories = [...defaultCategories];
@@ -278,7 +296,8 @@
         editingToolId = null;
         document.getElementById('tool-form-title').textContent = 'Submit a Software Tool';
         document.getElementById('submit-btn').textContent = 'Publish Tool';
-        for (const id of ['tool-name', 'tool-url', 'image-url', 'tool-desc']) document.getElementById(id).value = '';
+        for (const id of ['tool-name', 'tool-version', 'tool-url', 'image-url', 'tool-desc']) document.getElementById(id).value = '';
+        document.getElementById('tool-open-source').value = 'unknown';
         document.querySelectorAll('#category-checkboxes input').forEach(input => input.checked = false);
         document.getElementById('status').textContent = '';
       }
@@ -287,6 +306,8 @@
         document.getElementById('tool-form-title').textContent = 'Edit Tool';
         document.getElementById('submit-btn').textContent = 'Save Changes';
         document.getElementById('tool-name').value = tool.name || '';
+        document.getElementById('tool-version').value = tool.version || '';
+        document.getElementById('tool-open-source').value = tool.openSource === true ? 'yes' : tool.openSource === false ? 'no' : 'unknown';
         document.getElementById('tool-url').value = tool.toolUrl || '';
         document.getElementById('image-url').value = tool.imageUrl || '';
         document.getElementById('tool-desc').value = tool.description || '';
@@ -309,6 +330,8 @@
       document.getElementById('submit-btn').onclick = async () => {
         const submitButton = document.getElementById('submit-btn');
         const name = document.getElementById('tool-name').value.trim();
+        const version = document.getElementById('tool-version').value.trim();
+        const openSourceChoice = document.getElementById('tool-open-source').value;
         const toolUrl = document.getElementById('tool-url').value.trim();
         const imageUrl = document.getElementById('image-url').value.trim();
         const description = document.getElementById('tool-desc').value.trim();
@@ -339,6 +362,8 @@
         try {
           const toolData = {
             name: name,
+            version: version,
+            openSource: openSourceChoice === 'unknown' ? null : openSourceChoice === 'yes',
             toolUrl: toolUrl,
             imageUrl: imageUrl,
             description: description,
@@ -387,8 +412,27 @@
 
         filtered.forEach(tool => {
           const card = document.createElement('div');
-          card.className = 'card';
+          const expanded = tool.id === expandedToolId;
+          card.className = 'card' + (expanded ? ' expanded' : '');
           card.id = tool.id;
+          card.tabIndex = 0;
+          card.setAttribute('role', 'button');
+          card.setAttribute('aria-expanded', String(expanded));
+          card.setAttribute('aria-label', (expanded ? 'Collapse ' : 'Show details for ') + (tool.name || 'this tool'));
+          const toggleDetails = () => {
+            expandedToolId = expanded ? null : tool.id;
+            renderTools();
+            if (expandedToolId) document.getElementById(tool.id)?.focus({ preventScroll: true });
+          };
+          card.onclick = event => {
+            if (event.target.closest('button, a')) return;
+            toggleDetails();
+          };
+          card.onkeydown = event => {
+            if (event.target !== card || (event.key !== 'Enter' && event.key !== ' ')) return;
+            event.preventDefault();
+            toggleDetails();
+          };
 
           const body = document.createElement('div');
           body.className = 'card-body';
@@ -403,21 +447,6 @@
           } catch { /* Show the title without a link. */ }
           const mediaFrame = document.createElement('div');
           mediaFrame.className = 'media-frame';
-          if (safeToolUrl) {
-            card.classList.add('clickable');
-            card.tabIndex = 0;
-            card.setAttribute('role', 'link');
-            card.setAttribute('aria-label', 'Check out ' + (tool.name || 'this tool'));
-            card.onclick = event => {
-              if (event.target.closest('button')) return;
-              window.open(safeToolUrl, '_blank', 'noopener,noreferrer');
-            };
-            card.onkeydown = event => {
-              if (event.target !== card || (event.key !== 'Enter' && event.key !== ' ')) return;
-              event.preventDefault();
-              window.open(safeToolUrl, '_blank', 'noopener,noreferrer');
-            };
-          }
           try {
             const mediaUrl = new URL(tool.imageUrl);
             if (['http:', 'https:'].includes(mediaUrl.protocol)) {
@@ -443,7 +472,12 @@
 
           const desc = document.createElement('p');
           desc.className = 'card-desc';
-          desc.textContent = tool.description;
+          desc.textContent = tool.description || '';
+
+          const meta = document.createElement('p');
+          meta.className = 'tool-meta';
+          meta.textContent = 'Version: ' + (tool.version || 'Not specified') + ' · Open source: ' +
+            (tool.openSource === true ? 'Yes' : tool.openSource === false ? 'No' : 'Not specified');
 
           const tags = document.createElement('div');
           tags.className = 'tags';
@@ -454,7 +488,16 @@
             tags.appendChild(span);
           });
 
-          body.append(title, desc, tags);
+          body.append(title, meta, desc, tags);
+          if (safeToolUrl) {
+            const link = document.createElement('a');
+            link.className = 'tool-link';
+            link.href = safeToolUrl;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = 'Visit tool: ' + safeToolUrl;
+            body.append(link);
+          }
           if (auth.currentUser) {
             const editButton = document.createElement('button');
             editButton.className = 'secondary';
