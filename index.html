@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Slopware Tools Catalog</title>
+  <title>Slopware Tools Archive</title>
   <style>
     :root { --main-color: #90876f; --background-color: #050505; --surface-color: color-mix(in srgb, var(--background-color) 88%, var(--main-color)); --hover-color: color-mix(in srgb, var(--background-color) 75%, var(--main-color)); --button-border: color-mix(in srgb, var(--background-color) 55%, var(--main-color)); }
     html { background: var(--background-color); }
@@ -14,6 +14,12 @@
     .auth-bar { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
     input, textarea, select, button { font-family: monospace; padding: 0.5rem; background: var(--surface-color); color: var(--main-color); border: 1px solid var(--button-border); box-sizing: border-box; }
     input::placeholder, textarea::placeholder { color: var(--main-color); opacity: .7; }
+    input:focus, textarea:focus, select:focus { background: var(--surface-color); color: var(--main-color); outline-color: var(--main-color); }
+    input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus {
+      -webkit-text-fill-color: var(--main-color);
+      -webkit-box-shadow: 0 0 0 1000px var(--surface-color) inset;
+      caret-color: var(--main-color);
+    }
     button { cursor: pointer; background: var(--surface-color); font-weight: bold; padding: 0.35rem 0.65rem; font-size: .82rem; transition: background-color .15s, border-color .15s, color .15s; }
     button:hover { background: var(--hover-color); border-color: var(--main-color); }
     button.secondary { background: var(--surface-color); }
@@ -73,14 +79,14 @@
 <body>
 
   <header>
-    <h1>SLOPWARE TOOLS CATALOG</h1>
+    <h1>SLOPWARE TOOLS ARCHIVE</h1>
 
     <!-- Logged Out View -->
-    <div id="login-bar" class="auth-bar">
+    <form id="login-bar" class="auth-bar">
       <input type="email" id="email" placeholder="Email">
       <input type="password" id="password" placeholder="Password">
-      <button id="login-btn">Log In</button>
-    </div>
+      <button id="login-btn" type="submit">Log In</button>
+    </form>
 
     <!-- Logged In View -->
     <div id="user-bar" class="auth-bar hidden">
@@ -213,8 +219,7 @@
       let currentFilter = 'all';
       let expandedToolId = null;
       let editingToolId = null;
-      const defaultCategories = ['2d', '3d', 'sound', 'shader', 'font', 'vst', 'other'];
-      let categories = [...defaultCategories];
+      let categories = [];
       const categoryManager = document.getElementById('category-manager');
       const categoryStatus = document.getElementById('category-status');
 
@@ -256,7 +261,7 @@
       }
 
       db.collection('categories').onSnapshot(snapshot => {
-        const entries = new Map(defaultCategories.map(name => [name, true]));
+        const entries = new Map();
         snapshot.forEach(doc => {
           const data = doc.data();
           if (data.name && data.name !== 'all') entries.set(data.name, !data.deleted);
@@ -313,7 +318,8 @@
         renderTools();
       });
 
-      document.getElementById('login-btn').onclick = async () => {
+      document.getElementById('login-bar').onsubmit = async event => {
+        event.preventDefault();
         const email = document.getElementById('email').value.trim();
         const pass = document.getElementById('password').value;
         if (!email || !pass) return alert("Enter both email and password.");
