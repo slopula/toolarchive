@@ -52,9 +52,14 @@
     .card-title { margin: 0 0 0.4rem 0; font-size: 1.1rem; }
     .card-desc { font-size: 0.9rem; color: var(--main-color); margin: 0 0 0.8rem 0; white-space: pre-wrap; flex-grow: 1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
     .card.expanded .card-desc { display: block; overflow: visible; }
+    .card-long-desc { display: none; white-space: pre-wrap; margin: 0 0 .8rem; }
+    .card.expanded .card-long-desc { display: block; }
     .tool-meta { margin: 0 0 .8rem; }
     .tool-link { color: var(--main-color); margin-top: .8rem; display: inline-block; word-break: break-all; }
-    .card:not(.expanded) .tool-meta, .card:not(.expanded) .tool-link { display: none; }
+    .drop-zone { border: 2px dashed var(--button-border); padding: 1rem; text-align: center; margin: .5rem 0 1rem; cursor: pointer; }
+    .drop-zone.drag-over { border-color: var(--main-color); background: var(--hover-color); }
+    .drop-zone img { display: block; max-width: 100%; max-height: 180px; margin: .75rem auto 0; }
+    .card:not(.expanded) .tool-link { display: none; }
     .tags { display: flex; flex-wrap: wrap; gap: 0.3rem; }
     .tag { font-size: 0.75rem; background: var(--surface-color); border: 1px solid var(--main-color); padding: 0.15rem 0.45rem; text-transform: uppercase; color: var(--main-color); }
     .category-row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin: .75rem 0; }
@@ -95,8 +100,15 @@
     <label>Tool Name *</label>
     <input type="text" id="tool-name" placeholder="e.g., Blender, Aseprite, Vital">
 
-    <label>Version</label>
-    <input type="text" id="tool-version" placeholder="e.g., 4.3">
+    <label>Completeness rating *</label>
+    <select id="tool-completeness">
+      <option value="">Select a rating</option>
+      <option value="1">★☆☆☆☆ (1/5)</option>
+      <option value="2">★★☆☆☆ (2/5)</option>
+      <option value="3">★★★☆☆ (3/5)</option>
+      <option value="4">★★★★☆ (4/5)</option>
+      <option value="5">★★★★★ (5/5)</option>
+    </select>
 
     <label>Open source?</label>
     <select id="tool-open-source">
@@ -108,14 +120,22 @@
     <label>Tool Link (optional)</label>
     <input type="url" id="tool-url" placeholder="https://...">
 
-    <label>Screenshot or Video File URL *</label>
+    <label>Screenshot or Video File URL</label>
     <input type="url" id="image-url" placeholder="https://... (image or .mp4, .webm, .ogg video file)">
+    <div id="drop-zone" class="drop-zone" role="button" tabindex="0">
+      Drop a screenshot here, or click to choose an image
+      <img id="upload-preview" class="hidden" alt="Compressed screenshot preview">
+    </div>
+    <input id="screenshot-file" type="file" accept="image/*" class="hidden">
 
     <label>Categories (select all that apply)</label>
     <div class="cat-group" id="category-checkboxes"></div>
 
-    <label>Description *</label>
-    <textarea id="tool-desc" rows="8" placeholder="Describe what this tool does..."></textarea>
+    <label>Short description * (160 characters max)</label>
+    <textarea id="tool-short-desc" rows="3" maxlength="160" placeholder="A brief summary for the archive card..."></textarea>
+
+    <label>Long description</label>
+    <textarea id="tool-long-desc" rows="10" placeholder="More detail shown when the card is expanded..."></textarea>
 
     <div style="display:flex; gap:0.5rem;">
       <button id="submit-btn">Publish Tool</button>
@@ -292,25 +312,84 @@
 
       // 2. Toggle "+ ADD YOUR TOOL" Form
       const submitBox = document.getElementById('submit-box');
+      const dropZone = document.getElementById('drop-zone');
+      const fileInput = document.getElementById('screenshot-file');
+      const uploadPreview = document.getElementById('upload-preview');
+      let screenshotData = '';
+      let compressingScreenshot = false;
+      async function compressScreenshot(file) {
+        if (!file.type.startsWith('image/') || file.size > 20 * 1024 * 1024) throw new Error('Choose an image under 20 MB.');
+        const objectUrl = URL.createObjectURL(file);
+        try {
+          const image = new Image();
+          image.src = objectUrl;
+          await image.decode();
+          const canvas = document.createElement('canvas');
+          let scale = Math.min(1, 900 / Math.max(image.naturalWidth, image.naturalHeight));
+          for (let attempt = 0; attempt < 8; attempt++) {
+            canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+            canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+            canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+            const data = canvas.toDataURL('image/webp', Math.max(.45, .8 - attempt * .06));
+            if (data.length < 120000) return data;
+            scale *= .78;
+          }
+          throw new Error('Image could not be compressed enough. Try a smaller screenshot.');
+        } finally { URL.revokeObjectURL(objectUrl); }
+      }
+      async function useScreenshot(file) {
+        if (!file) return;
+        const status = document.getElementById('status');
+        compressingScreenshot = true;
+        status.textContent = 'Compressing screenshot...';
+        try {
+          screenshotData = await compressScreenshot(file);
+          document.getElementById('image-url').value = '';
+          uploadPreview.src = screenshotData;
+          uploadPreview.classList.remove('hidden');
+          status.textContent = 'Screenshot ready (' + Math.round(screenshotData.length * .75 / 1024) + ' KB).';
+        } catch (e) { status.textContent = e.message; }
+        finally { compressingScreenshot = false; fileInput.value = ''; }
+      }
+      dropZone.onclick = () => fileInput.click();
+      dropZone.onkeydown = event => {
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); fileInput.click(); }
+      };
+      fileInput.onchange = () => useScreenshot(fileInput.files[0]);
+      dropZone.ondragover = event => { event.preventDefault(); dropZone.classList.add('drag-over'); };
+      dropZone.ondragleave = () => dropZone.classList.remove('drag-over');
+      dropZone.ondrop = event => {
+        event.preventDefault(); dropZone.classList.remove('drag-over');
+        useScreenshot(event.dataTransfer.files[0]);
+      };
       function resetToolForm() {
         editingToolId = null;
+        screenshotData = '';
+        uploadPreview.src = '';
+        uploadPreview.classList.add('hidden');
         document.getElementById('tool-form-title').textContent = 'Submit a Software Tool';
         document.getElementById('submit-btn').textContent = 'Publish Tool';
-        for (const id of ['tool-name', 'tool-version', 'tool-url', 'image-url', 'tool-desc']) document.getElementById(id).value = '';
+        for (const id of ['tool-name', 'tool-url', 'image-url', 'tool-short-desc', 'tool-long-desc']) document.getElementById(id).value = '';
+        document.getElementById('tool-completeness').value = '';
         document.getElementById('tool-open-source').value = 'unknown';
         document.querySelectorAll('#category-checkboxes input').forEach(input => input.checked = false);
         document.getElementById('status').textContent = '';
       }
       function editTool(tool) {
+        resetToolForm();
         editingToolId = tool.id;
         document.getElementById('tool-form-title').textContent = 'Edit Tool';
         document.getElementById('submit-btn').textContent = 'Save Changes';
         document.getElementById('tool-name').value = tool.name || '';
-        document.getElementById('tool-version').value = tool.version || '';
+        document.getElementById('tool-completeness').value = Number.isInteger(tool.completeness) && tool.completeness >= 1 && tool.completeness <= 5 ? String(tool.completeness) : '';
         document.getElementById('tool-open-source').value = tool.openSource === true ? 'yes' : tool.openSource === false ? 'no' : 'unknown';
         document.getElementById('tool-url').value = tool.toolUrl || '';
         document.getElementById('image-url').value = tool.imageUrl || '';
-        document.getElementById('tool-desc').value = tool.description || '';
+        screenshotData = tool.imageData || '';
+        if (screenshotData) { uploadPreview.src = screenshotData; uploadPreview.classList.remove('hidden'); }
+        const legacyDescription = tool.description || '';
+        document.getElementById('tool-short-desc').value = tool.shortDescription || legacyDescription.slice(0, 160);
+        document.getElementById('tool-long-desc').value = tool.longDescription || (!tool.shortDescription && legacyDescription.length > 160 ? legacyDescription : '');
         document.querySelectorAll('#category-checkboxes input').forEach(input => {
           input.checked = Array.isArray(tool.categories) && tool.categories.includes(input.value);
         });
@@ -330,18 +409,20 @@
       document.getElementById('submit-btn').onclick = async () => {
         const submitButton = document.getElementById('submit-btn');
         const name = document.getElementById('tool-name').value.trim();
-        const version = document.getElementById('tool-version').value.trim();
+        const completeness = Number(document.getElementById('tool-completeness').value);
         const openSourceChoice = document.getElementById('tool-open-source').value;
         const toolUrl = document.getElementById('tool-url').value.trim();
         const imageUrl = document.getElementById('image-url').value.trim();
-        const description = document.getElementById('tool-desc').value.trim();
+        const shortDescription = document.getElementById('tool-short-desc').value.trim();
+        const longDescription = document.getElementById('tool-long-desc').value.trim();
         const status = document.getElementById('status');
 
         const categories = Array.from(document.querySelectorAll('#category-checkboxes input:checked'))
           .map(cb => cb.value);
 
-        if (!name || !imageUrl || !description) {
-          return alert("Please fill in Tool Name, Screenshot or Video File URL, and Description.");
+        if (compressingScreenshot) { status.textContent = 'Wait for screenshot compression to finish.'; return; }
+        if (!name || (!imageUrl && !screenshotData) || !shortDescription || shortDescription.length > 160 || !Number.isInteger(completeness) || completeness < 1 || completeness > 5) {
+          return alert("Enter a name, media URL, short description (up to 160 characters), and 1–5 star rating.");
         }
         if (!auth.currentUser) {
           status.textContent = "Please log in before publishing.";
@@ -350,7 +431,7 @@
 
         try {
           if (toolUrl && !['http:', 'https:'].includes(new URL(toolUrl).protocol)) throw new Error();
-          if (!['http:', 'https:'].includes(new URL(imageUrl).protocol)) throw new Error();
+          if (imageUrl && !['http:', 'https:'].includes(new URL(imageUrl).protocol)) throw new Error();
         } catch {
           status.textContent = "Links must be valid http or https URLs.";
           return;
@@ -362,11 +443,13 @@
         try {
           const toolData = {
             name: name,
-            version: version,
+            completeness: completeness,
             openSource: openSourceChoice === 'unknown' ? null : openSourceChoice === 'yes',
             toolUrl: toolUrl,
             imageUrl: imageUrl,
-            description: description,
+            imageData: imageUrl ? '' : screenshotData,
+            shortDescription: shortDescription,
+            longDescription: longDescription,
             categories: categories.length ? categories : ['all']
           };
           if (editingToolId) {
@@ -448,35 +531,48 @@
           const mediaFrame = document.createElement('div');
           mediaFrame.className = 'media-frame';
           try {
-            const mediaUrl = new URL(tool.imageUrl);
-            if (['http:', 'https:'].includes(mediaUrl.protocol)) {
-              const isVideo = /\.(mp4|webm|ogg|ogv)$/i.test(mediaUrl.pathname);
-              const media = document.createElement(isVideo ? 'video' : 'img');
-              media.src = mediaUrl.href;
-              if (isVideo) {
-                media.muted = true;
-                media.loop = true;
-                media.playsInline = true;
-                media.preload = 'metadata';
-                card.addEventListener('mouseenter', () => { media.play().catch(() => {}); });
-                card.addEventListener('mouseleave', () => { media.pause(); media.currentTime = 0; });
-                card.addEventListener('focusin', () => { media.play().catch(() => {}); });
-                card.addEventListener('focusout', () => { media.pause(); media.currentTime = 0; });
-              } else {
-                media.alt = tool.name || 'Tool screenshot';
-                media.onerror = () => { media.hidden = true; };
+            if (typeof tool.imageData === 'string' && /^data:image\/(webp|jpeg|png);base64,/.test(tool.imageData)) {
+              const image = document.createElement('img');
+              image.src = tool.imageData;
+              image.alt = tool.name || 'Tool screenshot';
+              mediaFrame.append(image);
+            } else {
+              const mediaUrl = new URL(tool.imageUrl);
+              if (['http:', 'https:'].includes(mediaUrl.protocol)) {
+                const isVideo = /\.(mp4|webm|ogg|ogv)$/i.test(mediaUrl.pathname);
+                const media = document.createElement(isVideo ? 'video' : 'img');
+                media.src = mediaUrl.href;
+                if (isVideo) {
+                  media.muted = true;
+                  media.loop = true;
+                  media.playsInline = true;
+                  media.preload = 'metadata';
+                  card.addEventListener('mouseenter', () => { media.play().catch(() => {}); });
+                  card.addEventListener('mouseleave', () => { media.pause(); media.currentTime = 0; });
+                  card.addEventListener('focusin', () => { media.play().catch(() => {}); });
+                  card.addEventListener('focusout', () => { media.pause(); media.currentTime = 0; });
+                } else {
+                  media.alt = tool.name || 'Tool screenshot';
+                  media.onerror = () => { media.hidden = true; };
+                }
+                mediaFrame.append(media);
               }
-              mediaFrame.append(media);
             }
           } catch { /* Leave an empty media frame for invalid legacy URLs. */ }
 
           const desc = document.createElement('p');
           desc.className = 'card-desc';
-          desc.textContent = tool.description || '';
+          desc.textContent = tool.shortDescription || (tool.description || '').slice(0, 160);
+
+          const longDesc = document.createElement('p');
+          longDesc.className = 'card-long-desc';
+          longDesc.textContent = tool.longDescription || (!tool.shortDescription && (tool.description || '').length > 160 ? tool.description : '');
 
           const meta = document.createElement('p');
           meta.className = 'tool-meta';
-          meta.textContent = 'Version: ' + (tool.version || 'Not specified') + ' · Open source: ' +
+          const rating = Number.isInteger(tool.completeness) && tool.completeness >= 1 && tool.completeness <= 5
+            ? '★'.repeat(tool.completeness) + '☆'.repeat(5 - tool.completeness) : 'Not rated';
+          meta.textContent = 'Completeness: ' + rating + ' · Open source: ' +
             (tool.openSource === true ? 'Yes' : tool.openSource === false ? 'No' : 'Not specified');
 
           const tags = document.createElement('div');
@@ -488,7 +584,7 @@
             tags.appendChild(span);
           });
 
-          body.append(title, meta, desc, tags);
+          body.append(title, meta, desc, longDesc, tags);
           if (safeToolUrl) {
             const link = document.createElement('a');
             link.className = 'tool-link';
