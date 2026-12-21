@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Software Tools Archive</title>
+  <title>Slopware Tools Catalog</title>
   <style>
     :root { --main-color: #90876f; --background-color: #050505; --surface-color: color-mix(in srgb, var(--background-color) 88%, var(--main-color)); --hover-color: color-mix(in srgb, var(--background-color) 75%, var(--main-color)); --button-border: color-mix(in srgb, var(--background-color) 55%, var(--main-color)); }
     html { background: var(--background-color); }
@@ -51,9 +51,13 @@
     .card-body { padding: 0.9rem; display: flex; flex-direction: column; flex-grow: 1; }
     .card-title { margin: 0 0 0.4rem 0; font-size: 1.1rem; }
     .card-desc { font-size: 0.9rem; color: var(--main-color); margin: 0 0 0.8rem 0; white-space: pre-wrap; flex-grow: 1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-    .card.expanded .card-desc { display: block; overflow: visible; }
+    .card.expanded .card-desc { display: none; }
     .card-long-desc { display: none; white-space: pre-wrap; margin: 0 0 .8rem; }
     .card.expanded .card-long-desc { display: block; }
+    .card-detail { display: none; white-space: pre-wrap; margin: 0 0 .8rem; }
+    .card.expanded .card-detail { display: block; }
+    .extra-ratings { display: none; margin: 0 0 .8rem; line-height: 1.7; }
+    .card.expanded .extra-ratings { display: block; }
     .tool-meta { margin: 0 0 .8rem; }
     .tool-link { color: var(--main-color); margin-top: .8rem; display: inline-block; word-break: break-all; }
     .drop-zone { border: 2px dashed var(--button-border); padding: 1rem; text-align: center; margin: .5rem 0 1rem; cursor: pointer; }
@@ -69,7 +73,7 @@
 <body>
 
   <header>
-    <h1>SOFTWARE TOOLS ARCHIVE</h1>
+    <h1>SLOPWARE TOOLS CATALOG</h1>
 
     <!-- Logged Out View -->
     <div id="login-bar" class="auth-bar">
@@ -110,6 +114,15 @@
       <option value="5">★★★★★ (5/5)</option>
     </select>
 
+    <label>UX rating</label>
+    <select id="tool-ux"><option value="">Not rated</option><option value="1">★☆☆☆☆ (1/5)</option><option value="2">★★☆☆☆ (2/5)</option><option value="3">★★★☆☆ (3/5)</option><option value="4">★★★★☆ (4/5)</option><option value="5">★★★★★ (5/5)</option></select>
+
+    <label>Versatility rating</label>
+    <select id="tool-versatility"><option value="">Not rated</option><option value="1">★☆☆☆☆ (1/5)</option><option value="2">★★☆☆☆ (2/5)</option><option value="3">★★★☆☆ (3/5)</option><option value="4">★★★★☆ (4/5)</option><option value="5">★★★★★ (5/5)</option></select>
+
+    <label>Modularity rating</label>
+    <select id="tool-modularity"><option value="">Not rated</option><option value="1">★☆☆☆☆ (1/5)</option><option value="2">★★☆☆☆ (2/5)</option><option value="3">★★★☆☆ (3/5)</option><option value="4">★★★★☆ (4/5)</option><option value="5">★★★★★ (5/5)</option></select>
+
     <label>Open source?</label>
     <select id="tool-open-source">
       <option value="unknown">Not specified</option>
@@ -136,6 +149,12 @@
 
     <label>Long description</label>
     <textarea id="tool-long-desc" rows="10" placeholder="More detail shown when the card is expanded..."></textarea>
+
+    <label>Purpose (optional)</label>
+    <textarea id="tool-purpose" rows="4" placeholder="What is this tool for?"></textarea>
+
+    <label>Future Plans (optional)</label>
+    <textarea id="tool-future-plans" rows="4" placeholder="Planned features or direction..."></textarea>
 
     <div style="display:flex; gap:0.5rem;">
       <button id="submit-btn">Publish Tool</button>
@@ -369,8 +388,9 @@
         uploadPreview.classList.add('hidden');
         document.getElementById('tool-form-title').textContent = 'Submit a Software Tool';
         document.getElementById('submit-btn').textContent = 'Publish Tool';
-        for (const id of ['tool-name', 'tool-url', 'image-url', 'tool-short-desc', 'tool-long-desc']) document.getElementById(id).value = '';
+        for (const id of ['tool-name', 'tool-url', 'image-url', 'tool-short-desc', 'tool-long-desc', 'tool-purpose', 'tool-future-plans']) document.getElementById(id).value = '';
         document.getElementById('tool-completeness').value = '';
+        for (const id of ['tool-ux', 'tool-versatility', 'tool-modularity']) document.getElementById(id).value = '';
         document.getElementById('tool-open-source').value = 'unknown';
         document.querySelectorAll('#category-checkboxes input').forEach(input => input.checked = false);
         document.getElementById('status').textContent = '';
@@ -382,6 +402,9 @@
         document.getElementById('submit-btn').textContent = 'Save Changes';
         document.getElementById('tool-name').value = tool.name || '';
         document.getElementById('tool-completeness').value = Number.isInteger(tool.completeness) && tool.completeness >= 1 && tool.completeness <= 5 ? String(tool.completeness) : '';
+        for (const [id, value] of [['tool-ux', tool.ux], ['tool-versatility', tool.versatility], ['tool-modularity', tool.modularity]]) {
+          document.getElementById(id).value = Number.isInteger(value) && value >= 1 && value <= 5 ? String(value) : '';
+        }
         document.getElementById('tool-open-source').value = tool.openSource === true ? 'yes' : tool.openSource === false ? 'no' : 'unknown';
         document.getElementById('tool-url').value = tool.toolUrl || '';
         document.getElementById('image-url').value = tool.imageUrl || '';
@@ -390,6 +413,8 @@
         const legacyDescription = tool.description || '';
         document.getElementById('tool-short-desc').value = tool.shortDescription || legacyDescription.slice(0, 160);
         document.getElementById('tool-long-desc').value = tool.longDescription || (!tool.shortDescription && legacyDescription.length > 160 ? legacyDescription : '');
+        document.getElementById('tool-purpose').value = tool.purpose || '';
+        document.getElementById('tool-future-plans').value = tool.futurePlans || '';
         document.querySelectorAll('#category-checkboxes input').forEach(input => {
           input.checked = Array.isArray(tool.categories) && tool.categories.includes(input.value);
         });
@@ -410,11 +435,14 @@
         const submitButton = document.getElementById('submit-btn');
         const name = document.getElementById('tool-name').value.trim();
         const completeness = Number(document.getElementById('tool-completeness').value);
+        const optionalRating = id => document.getElementById(id).value ? Number(document.getElementById(id).value) : null;
         const openSourceChoice = document.getElementById('tool-open-source').value;
         const toolUrl = document.getElementById('tool-url').value.trim();
         const imageUrl = document.getElementById('image-url').value.trim();
         const shortDescription = document.getElementById('tool-short-desc').value.trim();
         const longDescription = document.getElementById('tool-long-desc').value.trim();
+        const purpose = document.getElementById('tool-purpose').value.trim();
+        const futurePlans = document.getElementById('tool-future-plans').value.trim();
         const status = document.getElementById('status');
 
         const categories = Array.from(document.querySelectorAll('#category-checkboxes input:checked'))
@@ -444,12 +472,17 @@
           const toolData = {
             name: name,
             completeness: completeness,
+            ux: optionalRating('tool-ux'),
+            versatility: optionalRating('tool-versatility'),
+            modularity: optionalRating('tool-modularity'),
             openSource: openSourceChoice === 'unknown' ? null : openSourceChoice === 'yes',
             toolUrl: toolUrl,
             imageUrl: imageUrl,
             imageData: imageUrl ? '' : screenshotData,
             shortDescription: shortDescription,
             longDescription: longDescription,
+            purpose: purpose,
+            futurePlans: futurePlans,
             categories: categories.length ? categories : ['all']
           };
           if (editingToolId) {
@@ -568,12 +601,23 @@
           longDesc.className = 'card-long-desc';
           longDesc.textContent = tool.longDescription || (!tool.shortDescription && (tool.description || '').length > 160 ? tool.description : '');
 
+          const purpose = document.createElement('p');
+          purpose.className = 'card-detail';
+          if (tool.purpose) purpose.textContent = 'Purpose: ' + tool.purpose;
+
+          const futurePlans = document.createElement('p');
+          futurePlans.className = 'card-detail';
+          if (tool.futurePlans) futurePlans.textContent = 'Future Plans: ' + tool.futurePlans;
+
           const meta = document.createElement('p');
           meta.className = 'tool-meta';
-          const rating = Number.isInteger(tool.completeness) && tool.completeness >= 1 && tool.completeness <= 5
-            ? '★'.repeat(tool.completeness) + '☆'.repeat(5 - tool.completeness) : 'Not rated';
-          meta.textContent = 'Completeness: ' + rating + ' · Open source: ' +
+          const stars = value => Number.isInteger(value) && value >= 1 && value <= 5
+            ? '★'.repeat(value) + '☆'.repeat(5 - value) : 'Not rated';
+          meta.textContent = 'Completeness: ' + stars(tool.completeness) + ' · Open source: ' +
             (tool.openSource === true ? 'Yes' : tool.openSource === false ? 'No' : 'Not specified');
+          const extraRatings = document.createElement('p');
+          extraRatings.className = 'extra-ratings';
+          extraRatings.textContent = 'UX: ' + stars(tool.ux) + '  |  Versatility: ' + stars(tool.versatility) + '  |  Modularity: ' + stars(tool.modularity);
 
           const tags = document.createElement('div');
           tags.className = 'tags';
@@ -584,7 +628,9 @@
             tags.appendChild(span);
           });
 
-          body.append(title, meta, desc, longDesc, tags);
+          body.append(title, meta, extraRatings, desc, longDesc, tags);
+          if (tool.purpose) body.append(purpose);
+          if (tool.futurePlans) body.append(futurePlans);
           if (safeToolUrl) {
             const link = document.createElement('a');
             link.className = 'tool-link';
